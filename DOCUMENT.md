@@ -267,7 +267,25 @@ The idea is to stop guessing from the pointer alone and read the page's context 
 
 ### 11.1 v2 results
 
-_Filled in when the rerun and retrain finish._
+Same held-out split as v1: a fold model never saw the sites it is scored on. Both v1 and v2 are scored on the same new v2 runs (100 sessions, 92 usable), with the same v2 sensor and the same MoodCore. Only the trees differ. 40 rounds × 7 leaves × depth 3 in every case.
+
+| Model | Fold 1 (odd sites): precision / calm flagged / caught | Fold 2 (even sites): precision / calm flagged / caught | Caught, both folds |
+|---|---|---|---|
+| **v1 trees (shipped)** | **89.6% / 0.99% / 62.2%** | **82.0% / 3.09% / 53.2%** | **57.6% (106/184)** |
+| v2, per-mood thresholds (lost and waiting at 97%) | 74.3% / 7.71% / 68.9% | 65.9% / 9.13% / 55.3% | 62.0% |
+| v2, all thresholds at 99% | 84.7% / 2.98% / 61.1% | 66.9% / 8.06% / 53.2% | 57.1% |
+| v2 + one-off presses on always-disabled controls taught as calm | 87.9% / 1.70% / 57.8% | 80.5% / 3.53% / 50.0% | 53.8% |
+
+**What we learned:**
+- **Per-mood thresholds backfire.** Dropping lost to 97% doubled lost recall on fold 1 (6 → 12 of 18), but most of the new alerts fired in calm time. Calm flagged rose to 7.7%.
+- **The biggest false alarm was one press on a disabled field.** selenium.dev's web form has a permanently disabled input. A calm bot pressed it once, and the trees called that "blocked" for up to 30 s, because that page never gives a progress signal. It cost 31% calm flagged on that site alone.
+- **Teaching the simulator that fix moved the trade-off, not the total.** Calm flagged went down, but blocked recall went down with it.
+- **Waiting is still invisible** (2 of 37 caught). The practice sites show no spinner during the bots' waits, so the pointer is all there is, and a wait looks like reading.
+- **Replacing "presses since progress" with "presses on a spot already pressed" changed nothing measurable.** It was reverted.
+
+**Decision:** v1 trees stay live. No v2 variant beat them on the held-out sites. The v2 sensor and context signals stay in, since they are what a page that calls `mood.signal()` benefits from. The next real gain needs data the bots can't fake: recorded human sessions with self-reported labels (the demo's record-and-label mode).
+
+Honesty note: the failing sites were diagnosed using the held-out runs. Any further tuning should hold out a fresh run, or the numbers will flatter the model.
 
 ## 12. Cursor aura
 

@@ -1,5 +1,6 @@
 // Score saved live-site agent sessions with a model, exactly as the page would run it.
 //   node bench/score.mjs model/mood.min.json [--json out.json]
+const RUNS = process.env.RUNS || 'bench/runs';
 import fs from 'node:fs';
 import { loadModel } from '../src/runtime.ts';
 import { MoodCore } from '../src/mood.ts';
@@ -8,14 +9,14 @@ import { labelAt, CLASSES } from '../sim/simulate.js';
 const UI = { none: null, blocked: 'frustrated', lost: 'lost', confused: 'confused', waiting: 'waiting', frustrated: 'frustrated' };
 const modelPath = process.argv[2] || 'model/mood.min.json';
 const model = loadModel(fs.readFileSync(modelPath, 'utf8'));
-const files = fs.readdirSync('bench/runs').filter(f => f.endsWith('.json')).sort();
+const files = fs.readdirSync(RUNS).filter(f => f.endsWith('.json')).sort();
 
 const blank = () => ({ calmT: 0, calmAlert: 0, alertT: 0, alertOk: 0, eps: 0, hits: 0, lat: [], sessions: 0 });
 const moodP = {};
 const all = blank(), bySite = {}, byAgent = {}, byClass = {}, mistakes = {};
 let skipped = 0;
 for (const f of files) {
-  const r = JSON.parse(fs.readFileSync('bench/runs/' + f, 'utf8'));
+  const r = JSON.parse(fs.readFileSync(RUNS + '/' + f, 'utf8'));
   if (r.error || r.events.length < 200 || !r.segs.length) { skipped++; continue; }
   if (process.env.SITES && !process.env.SITES.split(',').map(Number).includes(r.si)) continue;
   const site = new URL(r.site).host, buckets = [all, bySite[site] ??= blank(), byAgent[r.agent] ??= blank()];
