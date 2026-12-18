@@ -80,13 +80,18 @@ section { padding: 0 var(--margin); }
 .grid { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 24px; }
 
 /* how it works: pinned fragment */
-.how h2 { font-size: var(--step-lead); margin-bottom: 8vh; }
+.how h2 { font-size: var(--step-lead); margin-bottom: 2vh; }
 .how .steps { grid-column: 1 / 6; }
-.how .step { min-height: 80vh; display: flex; flex-direction: column; justify-content: center; }
+.how .step { min-height: 56vh; display: flex; flex-direction: column; justify-content: center; position: relative; padding-left: 28px; }
+.how .step::before { content: ''; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 2px; background: var(--surface); transition: background .3s; }
+.how .step.on::before { background: var(--accent); }
+.how .facts { list-style: none; padding: 0; margin: 20px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.how .facts li { background: var(--surface); border-radius: 999px; padding: 7px 14px; font-size: var(--step-small); color: var(--muted); transition: background .3s, color .3s; }
+.how .step.on .facts li { background: var(--paper); color: var(--ink); }
 .how .step h3 { font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2rem); color: var(--muted); transition: color .3s; }
 .how .step p { margin-top: 12px; max-width: 40ch; color: var(--muted); }
 .how .step.on h3 { color: var(--ink); }
-.how .stage { grid-column: 7 / 13; position: sticky; top: 14vh; height: min(520px, 72vh); background: var(--surface); border-radius: var(--r); display: grid; place-items: center; overflow: hidden; align-self: start; margin-top: 8vh; }
+.how .stage { grid-column: 7 / 13; position: sticky; top: 12vh; height: min(600px, 76vh); background: var(--surface); border-radius: var(--r); display: grid; place-items: center; overflow: hidden; align-self: start; margin-top: 2vh; }
 .state { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity .5s var(--ease); padding: 32px; }
 .state.on { opacity: 1; }
 .f-url { width: min(420px, 100%); background: var(--paper); border-radius: var(--r); padding: 14px 16px; font: 15px system-ui, sans-serif; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -169,9 +174,14 @@ td.big { font-size: var(--step-lead); font-weight: 500; letter-spacing: -0.02em;
 .faq .pane { grid-column: 7 / 13; position: sticky; top: 120px; align-self: start; font-size: clamp(1.375rem, 1.1rem + .9vw, 1.75rem); line-height: 1.3; max-width: 30ch; transition: opacity .15s; }
 .faq .inline { display: none; }
 
-footer { margin-top: 18svh; padding: 0 var(--margin) 30px; display: grid; grid-template-columns: 1fr auto 1fr; font-size: var(--step-small); color: var(--muted); }
-footer nav { display: flex; gap: 24px; }
-footer .end { text-align: right; }
+footer { margin-top: 14svh; background: var(--deep); color: #b9b6ac; padding: 9vw var(--margin) 96px; overflow: hidden; }
+footer a { color: #eceae4; }
+.f-mark { font-size: clamp(3rem, 12.6vw, 13rem); font-weight: 600; letter-spacing: -0.06em; line-height: .82; color: #eceae4; white-space: nowrap; position: relative; display: inline-block; }
+.f-mark i { position: absolute; right: -0.28em; top: 0.06em; width: .2em; height: .2em; border-radius: 50%; background: #8a877e; transition: background .4s, transform .4s var(--ease); }
+.f-row { margin-top: 6vw; padding-top: 22px; display: grid; grid-template-columns: 1.2fr auto 1fr; gap: 24px; align-items: start; font-size: var(--step-small); box-shadow: inset 0 1px 0 #3a3930; }
+.f-credit b { color: #eceae4; font-weight: 500; }
+footer nav { display: flex; gap: 24px; flex-wrap: wrap; }
+.f-end { text-align: right; }
 
 /* motion */
 @keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
@@ -191,6 +201,15 @@ footer .end { text-align: right; }
   .js .reveal > * { opacity: 1; transform: none; }
 }
 
+/* desktop: hero centred (Boss) */
+@media (min-width: 761px) {
+  .hero { padding: 0 var(--margin); }
+  .hero-col { justify-self: center; align-self: center; margin-top: 0; text-align: center; width: min(640px, 100%); }
+  .hero .lead { margin-inline: auto; }
+  .open { margin-inline: auto; }
+  .hint { text-align: center; }
+  .helper { margin-inline: auto; text-align: left; }
+}
 /* tablet */
 @media (max-width: 1100px) {
   .how .steps { grid-column: 1 / 7; } .how .stage { grid-column: 7 / 13; }
@@ -221,8 +240,9 @@ footer .end { text-align: right; }
   .recall { grid-template-columns: repeat(2, 1fr); }
   .faq .pane { display: none; }
   .faq .inline { display: block; margin: 10px 0 0 22px; font-size: 1.1875rem; color: var(--ink); }
-  footer { grid-template-columns: 1fr; gap: 8px; margin-top: 20svh; }
-  footer .end { text-align: left; }
+  footer { margin-top: 16svh; padding-top: 64px; }
+  .f-row { grid-template-columns: 1fr; gap: 14px; }
+  .f-end { text-align: left; }
 }
 </style>
 </head>
@@ -272,9 +292,9 @@ footer .end { text-align: right; }
   <div class="grid">
     <div class="steps">
       <h2 id="how-h">How it works</h2>
-      <div class="step on" data-s="0"><h3>Paste a link.</h3><p>It opens in a new tab with Mouse Mood switched on and a small readout in the corner.</p></div>
-      <div class="step" data-s="1"><h3>Use the site as usual.</h3><p>Four times a second the model reads 47 measures of the last few seconds: speed, wiggle, circling, repeated presses, scrolling back and forth, typing and deleting.</p></div>
-      <div class="step" data-s="2"><h3>Watch the reading change.</h3><p>Press a locked button four times and it reads frustrated within a quarter of a second, with the reason in plain words.</p></div>
+      <div class="step on" data-s="0"><h3>Paste a link.</h3><p>It opens in a new tab with Mouse Mood switched on and a small readout in the corner.</p><ul class="facts"><li>Any website</li><li>Chrome helper or bookmarklet</li><li>Nothing is uploaded</li></ul></div>
+      <div class="step" data-s="1"><h3>Use the site as usual.</h3><p>Four times a second the model reads 47 measures of the last few seconds: speed, wiggle, circling, repeated presses, scrolling back and forth, typing and deleting.</p><ul class="facts"><li>4 readings a second</li><li>Learns your normal pace</li><li>8 KB model</li></ul></div>
+      <div class="step" data-s="2"><h3>Watch the reading change.</h3><p>Press a locked button four times and it reads frustrated within a quarter of a second, with the reason in plain words.</p><ul class="facts"><li>Frustrated</li><li>Confused</li><li>Lost</li><li>Waiting</li><li>Away</li></ul></div>
     </div>
     <div class="stage" data-ui aria-hidden="true">
       <div class="state on" data-s="0"><div class="f-url"><span>https://www.saucedemo.com<span class="caret"></span></span><span class="go">Open with Mouse Mood</span></div></div>
@@ -376,14 +396,18 @@ footer .end { text-align: right; }
 </main>
 
 <footer>
-  <span>Mouse Mood, a mood reader for web pages</span>
-  <nav><a href="demo/">Test store</a><a href="#results">Accuracy</a><a href="https://github.com/MSreeGaneshNaik/MouseMood">GitHub</a></nav>
-  <span class="end">2026 · nothing you do here leaves this page</span>
+  <div class="f-mark" aria-hidden="true">Mouse Mood<i id="f-dot"></i></div>
+  <div class="f-row">
+    <p class="f-credit">Built by <b>M. Sree Ganesh</b>, co-built with <b>Claude</b>.</p>
+    <nav aria-label="Footer"><a href="demo/">Test store</a><a href="#how">How it works</a><a href="#results">Accuracy</a><a href="https://github.com/MSreeGaneshNaik/MouseMood">GitHub</a></nav>
+    <p class="f-end">A mood reader for web pages. 2026. Nothing you do here leaves this page.</p>
+  </div>
 </footer>
 
 <script src="dist/model.js"></script>
 <script src="dist/mouse-mood.js"></script>
 <script src="dist/mouse-mood-hud.js" defer></script>
+<script>addEventListener('DOMContentLoaded', () => { const h = document.querySelector('mouse-mood-hud'); h?.shadowRoot?.querySelector('.hud')?.classList.add('min'); });</script>
 <script>
 document.documentElement.classList.add('js');
 (() => {
@@ -401,6 +425,7 @@ document.documentElement.classList.add('js');
     const m = r.alert ? r.mood : r.mood === 'away' ? 'away' : null;
     $('#p-mood').textContent = m ? LABEL[m] : 'Neutral';
     $('#p-dot').style.background = m ? COLOR[m] : '#8a877e';
+    { const fd = document.getElementById('f-dot'); if (fd) { fd.style.background = m ? COLOR[m] : '#8a877e'; fd.style.transform = m ? 'scale(1.35)' : 'none'; } }
     $('#p-meter').style.width = (r.score * 100).toFixed(0) + '%';
     $('#p-meter').style.background = r.mood ? COLOR[r.mood] || '#8a877e' : '#8a877e';
     $('#p-why').textContent = r.alert && r.reason ? r.reason[0].toUpperCase() + r.reason.slice(1) : m === 'away' ? 'You look away. Come back and move the pointer.' : 'Move, click and scroll. Try shaking the pointer.';

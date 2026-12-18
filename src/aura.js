@@ -7,7 +7,10 @@
 const COLOR = { none: [38, 37, 30], frustrated: [194, 54, 31], confused: [183, 121, 31], lost: [107, 79, 187], waiting: [36, 86, 214], away: [138, 135, 126] };
 const RADIUS = { none: 13, frustrated: 10, confused: 18, lost: 30, waiting: 16, away: 13 };
 
-export function mountAura(root) {
+const LABEL = { none: 'Neutral', frustrated: 'Frustrated', confused: 'Confused', lost: 'Lost', waiting: 'Waiting', away: 'Away' };
+const HIT = 'a[href],button,input,select,textarea,summary,label,[role=button],[role=link],[role=tab],[role=checkbox],[tabindex]';
+
+export function mountAura(root, { guides = true } = {}) {
   const cv = document.createElement('canvas');
   cv.setAttribute('aria-hidden', 'true');
   cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483646';
@@ -19,11 +22,16 @@ export function mountAura(root) {
   size(); addEventListener('resize', size);
 
   // spring state (critically damped, response ~0.12 s): position, radius, colour, visibility
-  const s = { x: -99, y: -99, vx: 0, vy: 0, tx: -99, ty: -99, r: 13, rv: 0, c: [...COLOR.none], a: 0, ta: 0, mood: 'none', k: 0, tk: 0, spin: 0, seen: false };
+  const s = { x: -99, y: -99, vx: 0, vy: 0, tx: -99, ty: -99, r: 13, rv: 0, c: [...COLOR.none], a: 0, ta: 0, mood: 'none', k: 0, tk: 0, spin: 0, seen: false, g: 0, tg: 0, spd: 0, box: null, score: 0 };
+  let lastT = 0, lastX = 0, lastY = 0, boxAt = 0;
   let raf = 0, last = 0, lastMove = 0;
 
   const onMove = e => {
-    s.tx = e.clientX; s.ty = e.clientY; lastMove = performance.now();
+    const t = performance.now();
+    if (lastT) { const dt = Math.max(1, t - lastT), v = Math.hypot(e.clientX - lastX, e.clientY - lastY) / dt * 1000; s.spd += (v - s.spd) * Math.min(1, dt / 120); }
+    lastT = t; lastX = e.clientX; lastY = e.clientY;
+    s.tx = e.clientX; s.ty = e.clientY; lastMove = t; s.tg = guides ? 1 : 0;
+    if (guides && t - boxAt > 80) { boxAt = t; const el = document.elementFromPoint(e.clientX, e.clientY), h = el && el.closest && el.closest(HIT); const r = h && h.getBoundingClientRect(); s.box = r && r.width < W * 0.9 ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; }
     if (!s.seen) { s.x = s.tx; s.y = s.ty; s.seen = true; }
     if (s.mood !== 'away') s.ta = 1;
     wake();
@@ -46,17 +54,45 @@ export function mountAura(root) {
     const tc = COLOR[s.mood] || COLOR.none;
     for (let i = 0; i < 3; i++) s.c[i] += (tc[i] - s.c[i]) * Math.min(1, dt * 8);
     s.a += (s.ta - s.a) * Math.min(1, dt * 6);
+    if (now - lastMove > 1600) s.tg = 0;
+    s.g += (s.tg - s.g) * Math.min(1, dt * (s.tg ? 10 : 3));
     s.k += (s.tk - s.k) * Math.min(1, dt * 5);
     s.spin += dt * (s.mood === 'confused' ? 1.6 : s.mood === 'waiting' ? 4 : s.mood === 'lost' ? 0.5 : 0);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    if (s.a > 0.01 && s.seen) draw(now / 1000, rm);
+    if (s.a > 0.01 && s.seen) { if (s.g > 0.01) drawGuides(); draw(now / 1000, rm); }
 
-    const settled = Math.abs(s.x - s.tx) < 0.2 && Math.abs(s.y - s.ty) < 0.2 && Math.abs(s.r - tr) < 0.1 && Math.abs(s.a - s.ta) < 0.01 && Math.abs(s.k - s.tk) < 0.01;
+    const settled = Math.abs(s.x - s.tx) < 0.2 && Math.abs(s.y - s.ty) < 0.2 && Math.abs(s.r - tr) < 0.1 && Math.abs(s.a - s.ta) < 0.01 && Math.abs(s.k - s.tk) < 0.01 && Math.abs(s.g - s.tg) < 0.01 && !(s.tg === 0 && s.g > 0.01) && s.tg === 0;
     const animated = !rm && s.a > 0.01 && s.mood !== 'none' && s.mood !== 'away';
     raf = settled && !animated ? 0 : requestAnimationFrame(frame);
   }
   function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+
+  // pixel guides: crosshair hairlines with ruler ticks, an outline of the control under the
+  // pointer with its size, and a small live readout of position, speed and mood
+  function drawGuides() {
+    const [r, g, b] = s.c.map(Math.round), al = s.g * s.a, col = v => `rgba(${r},${g},${b},${v * al})`;
+    const x = Math.round(s.x) + 0.5, y = Math.round(s.y) + 0.5;
+    ctx.lineWidth = 1; ctx.lineCap = 'butt';
+    ctx.strokeStyle = col(0.16); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    ctx.strokeStyle = col(0.5); ctx.beginPath();          // ruler ticks every 10 px near the pointer, longer every 50
+    for (let d = -120; d <= 120; d += 10) {
+      if (!d) continue; const L = (Math.round(s.x + d) % 50 === 0) ? 6 : 3, fade = 1 - Math.abs(d) / 130;
+      ctx.moveTo(x + d, y - L * fade); ctx.lineTo(x + d, y + L * fade); ctx.moveTo(x - L * fade, y + d); ctx.lineTo(x + L * fade, y + d);
+    }
+    ctx.stroke();
+    ctx.font = '500 10.5px system-ui, -apple-system, sans-serif'; ctx.textBaseline = 'middle';
+    const tag = (txt, tx, ty, fill) => { const w = ctx.measureText(txt).width + 10; ctx.fillStyle = fill; ctx.fillRect(Math.round(tx), Math.round(ty - 8), Math.round(w), 16); ctx.fillStyle = `rgba(255,255,255,${0.95 * al})`; ctx.fillText(txt, Math.round(tx + 5), Math.round(ty)); return w; };
+    if (s.box) {                                         // outline the control and give its size
+      const bx = Math.round(s.box.x) + 0.5, by = Math.round(s.box.y) + 0.5, bw = Math.round(s.box.w), bh = Math.round(s.box.h);
+      ctx.strokeStyle = col(0.85); ctx.setLineDash([3, 3]); ctx.strokeRect(bx, by, bw, bh); ctx.setLineDash([]);
+      ctx.fillStyle = col(0.9); for (const [cx, cy] of [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]]) ctx.fillRect(cx - 2, cy - 2, 4, 4);
+      tag(`${bw} × ${bh}`, bx, by - 12 < 8 ? by + bh + 12 : by - 12, col(0.85));
+    }
+    const lines = [`x ${Math.round(s.x)}  y ${Math.round(s.y)}`, `${Math.round(s.spd)} px/s`, `${LABEL[s.mood] || 'Neutral'} ${Math.round(s.score * 100)}%`];
+    let lx = x + 22, ly = y + 30; if (lx + 120 > W) lx = x - 140; if (ly + 56 > H) ly = y - 66;
+    lines.forEach((t, i) => tag(t, lx, ly + i * 18, i === 2 ? col(0.92) : `rgba(38,37,30,${0.78 * al})`));
+  }
 
   function draw(t, rm) {
     const [r, g, b] = s.c.map(Math.round), col = al => `rgba(${r},${g},${b},${al * s.a})`;
@@ -94,6 +130,7 @@ export function mountAura(root) {
     set(r) {                                         // r = MoodCore output
       const m = r.mood === 'away' ? 'away' : r.alert ? (r.mood === 'blocked' ? 'frustrated' : r.mood) : 'none';
       if (m !== s.mood) { s.mood = m; s.rv += m === 'none' ? 0 : 60; }  // a small kick when the mood changes
+      s.score = m === 'none' ? (r.probs?.none ?? 0) : (r.score || 0);
       s.tk = m === 'none' || m === 'away' ? 0 : Math.max(0.3, Math.min(1, r.score || 0));
       s.ta = m === 'away' ? 0 : (performance.now() - lastMove < 60000 ? 1 : s.ta);
       wake();

@@ -3,3 +3,4 @@ data/
 bench/runs/
 .taste-skill/
 *.lock
+bench/runs*/

@@ -9,6 +9,8 @@ import numpy as np, pandas as pd, lightgbm as lgb
 CLASSES = ['none', 'blocked', 'lost', 'confused', 'waiting', 'frustrated']
 UI = np.array([0, 5, 2, 3, 4, 5])          # blocked shows as frustrated in the UI
 TARGET_PRECISION = 0.99
+# v2: per-mood precision targets (lost and waiting trade a little precision for recall)
+PER_MOOD_TARGET = {'blocked': 0.99, 'lost': 0.97, 'confused': 0.99, 'waiting': 0.97, 'frustrated': 0.99}
 
 
 def load(paths):
@@ -83,7 +85,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('train', nargs='+'); ap.add_argument('--test'); ap.add_argument('--out', default='model/mood.json')
     ap.add_argument('--rounds', type=int, default=80); ap.add_argument('--leaves', type=int, default=15)
-    ap.add_argument('--depth', type=int, default=4); ap.add_argument('--topk', type=int, default=0); ap.add_argument('--threads', type=int, default=4)
+    ap.add_argument('--depth', type=int, default=4); ap.add_argument('--topk', type=int, default=0); ap.add_argument('--threads', type=int, default=4); ap.add_argument('--per-mood', dest='per_mood', action='store_true')
     a = ap.parse_args()
 
     d = load(a.train); d = d[d.y >= 0]
@@ -121,7 +123,7 @@ def main():
     for c in range(1, 6):
         for th in np.linspace(0.40, 0.99, 60):
             f = pv[:, c] >= th
-            if f.sum() >= 30 and (UI[yv[f]] == UI[c]).mean() >= TARGET_PRECISION:
+            if f.sum() >= 30 and (UI[yv[f]] == UI[c]).mean() >= (PER_MOOD_TARGET.get(CLASSES[c], TARGET_PRECISION) if a.per_mood else TARGET_PRECISION):
                 thr[c] = th; break
         else:
             thr[c] = 0.99
