@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<style>
+  .p { animation: path 12s cubic-bezier(.45,0,.2,1) infinite; }
+  @keyframes path {
+    0%   { transform: translate(330px,250px); }
+    18%  { transform: translate(560px,215px); }
+    26%  { transform: translate(905px,300px); }
+    30%  { transform: translate(907px,301px); } 32% { transform: translate(903px,299px); } 34% { transform: translate(906px,300px); }
+    48%  { transform: translate(760px,170px); }
+    52%  { transform: translate(800px,150px); } 56% { transform: translate(760px,130px); } 60% { transform: translate(720px,150px); } 64% { transform: translate(760px,172px); }
+    78%  { transform: translate(470px,320px); }
+    100% { transform: translate(330px,250px); }
+  }
+  .hx { animation: hx 12s cubic-bezier(.45,0,.2,1) infinite; }
+  @keyframes hx { 0%{transform:translateY(250px)} 18%{transform:translateY(215px)} 26%,34%{transform:translateY(300px)} 48%{transform:translateY(170px)} 52%{transform:translateY(150px)} 56%{transform:translateY(130px)} 60%{transform:translateY(150px)} 64%{transform:translateY(172px)} 78%{transform:translateY(320px)} 100%{transform:translateY(250px)} }
+  .vx { animation: vx 12s cubic-bezier(.45,0,.2,1) infinite; }
+  @keyframes vx { 0%{transform:translateX(330px)} 18%{transform:translateX(560px)} 26%,34%{transform:translateX(905px)} 48%{transform:translateX(760px)} 52%{transform:translateX(800px)} 56%{transform:translateX(760px)} 60%{transform:translateX(720px)} 64%{transform:translateX(760px)} 78%{transform:translateX(470px)} 100%{transform:translateX(330px)} }
+  .ring { animation: ring 12s linear infinite; }
+  @keyframes ring { 0%,25%{stroke:#26251e;r:13px} 28%,42%{stroke:#c2361f;r:10px} 50%,68%{stroke:#b7791f;r:18px} 74%,100%{stroke:#26251e;r:13px} }
+  .m { opacity: 0; animation: 12s linear infinite; }
+  .m0 { animation-name: m0; } .m1 { animation-name: m1; } .m2 { animation-name: m2; }
+  @keyframes m0 { 0%,25%{opacity:1} 27%,72%{opacity:0} 75%,100%{opacity:1} }
+  @keyframes m1 { 0%,26%{opacity:0} 28%,44%{opacity:1} 46%,100%{opacity:0} }
+  @keyframes m2 { 0%,48%{opacity:0} 50%,70%{opacity:1} 72%,100%{opacity:0} }
+  .spark { animation: spark .42s linear infinite; transform-origin: 0 0; }
+  @keyframes spark { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.8); } }
+  .sp { opacity: 0; animation: m1 12s linear infinite; }
+  .dash { stroke-dasharray: 4 5; animation: dash 1s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -18; } }
+  .cf { opacity: 0; animation: m2 12s linear infinite; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .m0 { opacity: 1; } }
+</style>
+<rect width="1200" height="420" fill="#dfdedb"/>
+<!-- ruler along the top edge -->
+<g stroke="#5f5d55" opacity=".35">
+  <path d="M0 .5H1200"/>
+  <path d="M50 0v10M100 0v6M150 0v10M200 0v6M250 0v10M300 0v6M350 0v10M400 0v6M450 0v10M500 0v6M550 0v10M600 0v6M650 0v10M700 0v6M750 0v10M800 0v6M850 0v10M900 0v6M950 0v10M1000 0v6M1050 0v10M1100 0v6M1150 0v10"/>
+</g>
+<text x="56" y="118" font-size="96" font-weight="600" letter-spacing="-5" fill="#26251e">Mouse Mood</text>
+<text x="60" y="158" font-size="22" fill="#5f5d55">Reads the pointer. Says how the page feels. 8 KB.</text>
+<!-- the page the pointer is on -->
+<rect x="840" y="280" width="140" height="42" rx="4" fill="#9fb4ea"/>
+<text x="910" y="307" font-size="15" fill="#fff" text-anchor="middle" font-weight="500">Pay €24.00</text>
+<rect x="640" y="112" width="240" height="40" rx="4" fill="#ecebe8"/>
+<text x="656" y="137" font-size="14" fill="#5f5d55">Share  ·  ⌘  ◇  ⊕  ≋</text>
+<rect x="60" y="226" width="300" height="40" rx="4" fill="#ecebe8"/>
+<text x="76" y="251" font-size="14" fill="#5f5d55">https://your-site.com</text>
+<!-- crosshair hairlines -->
+<g class="hx"><line x1="0" y1="0" x2="1200" y2="0" stroke="#26251e" stroke-opacity=".18"/></g>
+<g class="vx"><line x1="0" y1="0" x2="0" y2="420" stroke="#26251e" stroke-opacity=".18"/></g>
+<!-- pointer, aura and readout -->
+<g class="p">
+  <g stroke="#26251e" stroke-opacity=".5"><path d="M-60 -3v6M-50 -3v6M-40 -3v6M-30 -5v10M-20 -3v6M20 -3v6M30 -5v10M40 -3v6M50 -3v6M60 -3v6M-3 -40h6M-3 -30h6M-5 -20h10M-3 20h6M-5 30h10M-3 40h6"/></g>
+  <circle class="ring" r="13" fill="none" stroke="#26251e" stroke-width="2"/>
+  <g class="sp"><g class="spark" stroke="#c2361f" stroke-width="2" stroke-linecap="round"><path d="M14 0h6M-14 0h-6M0 14v6M0 -14v-6M10 10l4 4M-10 -10l-4 -4"/></g></g>
+  <g class="cf"><circle r="23" fill="none" stroke="#b7791f" stroke-width="1.6" class="dash"/></g>
+  <path d="M0 0l12 9-5.2 1.1L10 17l-2.6 1.2-3.2-6.9L0 15z" fill="#26251e" stroke="#fff" stroke-width="1.2"/>
+  <g transform="translate(26,30)" font-size="12" font-weight="500">
+    <g class="m m0"><rect width="104" height="20" fill="#26251e"/><text x="7" y="14" fill="#fff">Neutral 94%</text></g>
+    <g class="m m1"><rect width="166" height="20" fill="#c2361f"/><text x="7" y="14" fill="#fff">Frustrated · rage presses</text></g>
+    <g class="m m2"><rect width="188" height="20" fill="#b7791f"/><text x="7" y="14" fill="#fff">Confused · circling, no press</text></g>
+  </g>
+</g>
+<!-- legend of moods along the bottom -->
+<g font-size="13" fill="#5f5d55" transform="translate(60,392)">
+  <circle cx="5" cy="-4" r="5" fill="#c2361f"/><text x="16" y="0">frustrated</text>
+  <circle cx="115" cy="-4" r="5" fill="#b7791f"/><text x="126" y="0">confused</text>
+  <circle cx="218" cy="-4" r="5" fill="#6b4fbb"/><text x="229" y="0">lost</text>
+  <circle cx="276" cy="-4" r="5" fill="#2456d6"/><text x="287" y="0">waiting</text>
+  <circle cx="358" cy="-4" r="5" fill="#8a877e"/><text x="369" y="0">away</text>
+</g>
+<text x="1140" y="392" font-size="13" fill="#5f5d55" text-anchor="end">built by M. Sree Ganesh, co-built with Claude</text>
+</svg>
