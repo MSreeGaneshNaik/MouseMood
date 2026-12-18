@@ -1,6 +1,7 @@
 {
   "name": "mouse-mood",
   "version": "0.1.0",
+  "author": "M Sree Ganesh Naik (https://github.com/MSreeGaneshNaik)",
   "type": "module",
   "private": true,
   "devDependencies": {
