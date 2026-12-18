@@ -1,12 +1,16 @@
 // The readout that floats on any website once Mouse Mood is injected
 // (by the browser extension or the bookmarklet). Shadow DOM keeps the host
 // page's styles out and ours in. Everything stays on the page: no network.
-import { create, FEATURES } from './index.js';
+import { create, FEATURES } from './index.ts';
+import type { MoodHandle } from './index.ts';
+import { COLOR, LABEL } from './types.ts';
+import type { Reading } from './types.ts';
 import MODEL from '../model/mood.min.json';
 
-const LABEL = { frustrated: 'Frustrated', confused: 'Confused', lost: 'Lost', waiting: 'Waiting', away: 'Away' };
-const COLOR = { frustrated: '#c2361f', confused: '#b7791f', lost: '#6b4fbb', waiting: '#2456d6', away: '#8a877e' };
-const CLASS_NAMES = { none: 'Neutral', blocked: 'Blocked', lost: 'Lost', confused: 'Confused', waiting: 'Waiting', frustrated: 'Frustrated' };
+declare global { interface Window { __mouseMoodHud?: MoodHandle | null; __mouseMoodNoAuto?: boolean } }
+
+const CLASS_NAMES: Record<string, string> = { none: 'Neutral', blocked: 'Blocked', lost: 'Lost', confused: 'Confused', waiting: 'Waiting', frustrated: 'Frustrated' };
+const GREY = '#8a877e';
 
 const CSS = `
 :host { all: initial; }
@@ -35,9 +39,9 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .hud, .meter i, .dot { transition: none; } }
 `;
 
-import { mountAura } from './aura.js';
+import { mountAura } from './aura.ts';
 
-export function mountHud({ model = MODEL } = {}) {
+export function mountHud({ model = MODEL as Record<string, any> } = {}): MoodHandle {
   if (window.__mouseMoodHud) return window.__mouseMoodHud;
   const host = document.createElement('mouse-mood-hud');
   const root = host.attachShadow({ mode: 'open' });
@@ -53,37 +57,37 @@ export function mountHud({ model = MODEL } = {}) {
       </div>
     </div>`;
   (document.body || document.documentElement).appendChild(host);
-  const $ = s => root.querySelector(s);
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
   const rows = $('.rows');
   rows.innerHTML = Object.keys(CLASS_NAMES).map(k => `<div class="row" data-k="${k}"><span>${CLASS_NAMES[k]}</span><span class="bar"><i></i></span><b>0%</b></div>`).join('');
 
   const aura = mountAura(root);
-  const draw = r => {
+  const draw = (r: Reading) => {
     aura.set(r);
     const m = r.alert ? r.mood : (r.mood === 'away' ? 'away' : null);
     $('.mood').textContent = m ? LABEL[m] : 'Neutral';
-    $('.dot').style.background = m ? COLOR[m] : '#8a877e';
-    const bar = $('.meter i'); bar.style.width = (r.score * 100).toFixed(0) + '%'; bar.style.background = r.mood ? COLOR[r.mood] || '#8a877e' : '#8a877e';
+    $('.dot').style.background = m ? COLOR[m] : GREY;
+    const bar = $('.meter i'); bar.style.width = (r.score * 100).toFixed(0) + '%'; bar.style.background = r.mood ? COLOR[r.mood] : GREY;
     $('.why').textContent = r.alert && r.reason ? r.reason[0].toUpperCase() + r.reason.slice(1) : m === 'away' ? 'Pointer left the page or nothing moved for a while.' : 'Reading looks calm.';
     if (r.probs) for (const [k, v] of Object.entries(r.probs)) {
       const el = rows.querySelector(`[data-k="${k}"]`); if (!el) continue;
-      el.querySelector('i').style.width = (v * 100).toFixed(0) + '%'; el.querySelector('b').textContent = (v * 100).toFixed(0) + '%';
+      const pct = (v * 100).toFixed(0) + '%'; (el.querySelector('i') as HTMLElement).style.width = pct; (el.querySelector('b') as HTMLElement).textContent = pct;
     }
   };
   const mood = create({ model, onChange: draw });
 
   // drag by the top row (pointer capture, respects the grab offset)
   const hud = $('.hud'), top = $('.top');
-  top.addEventListener('pointerdown', e => {
-    if (e.target.closest('.btn')) return;
+  top.addEventListener('pointerdown', (e: PointerEvent) => {
+    if ((e.target as Element).closest('.btn')) return;
     top.setPointerCapture(e.pointerId);
     const r = hud.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
-    const move = ev => { hud.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, ev.clientX - ox)) + 'px'; hud.style.top = Math.max(4, Math.min(innerHeight - 40, ev.clientY - oy)) + 'px'; hud.style.right = 'auto'; hud.style.bottom = 'auto'; };
+    const move = (ev: PointerEvent) => { hud.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, ev.clientX - ox)) + 'px'; hud.style.top = Math.max(4, Math.min(innerHeight - 40, ev.clientY - oy)) + 'px'; hud.style.right = 'auto'; hud.style.bottom = 'auto'; };
     const up = () => { top.removeEventListener('pointermove', move); top.removeEventListener('pointerup', up); };
     top.addEventListener('pointermove', move); top.addEventListener('pointerup', up);
   });
   root.addEventListener('click', e => {
-    const a = e.target.closest('[data-a]')?.dataset.a;
+    const a = ((e.target as Element).closest('[data-a]') as HTMLElement | null)?.dataset.a;
     if (a === 'min') hud.classList.toggle('min');
     if (a === 'close') { mood.stop(); aura.stop(); host.remove(); window.__mouseMoodHud = null; }
   });

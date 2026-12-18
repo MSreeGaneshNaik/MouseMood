@@ -2,7 +2,7 @@
 //   node bench/to_csv.mjs out.csv siteIndex,siteIndex,...
 import fs from 'node:fs';
 import { featurize } from '../sim/simulate.js';
-import { FEATURES } from '../src/features.js';
+import { FEATURES } from '../src/features.ts';
 const out = process.argv[2], sites = process.argv[3].split(',').map(Number);
 let buf = ['session', 't', 'y', 'aware', ...FEATURES].join(',') + '\n';
 for (const f of fs.readdirSync('bench/runs').filter(f => f.endsWith('.json'))) {

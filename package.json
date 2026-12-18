@@ -1,1 +1,16 @@
-{"name":"mouse-mood","version":"0.1.0","type":"module","private":true,"devDependencies":{"esbuild":"^0.28.2","puppeteer-core":"^26.3.0"}}
+{
+  "name": "mouse-mood",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^26.3.0",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "build": "sh build.sh",
+    "typecheck": "tsc -p .",
+    "test": "node --test test/*.test.ts"
+  }
+}

@@ -3,7 +3,7 @@
 // ordinary use. Every event has an exact label, so training data is free.
 //
 //   node sim/simulate.js <sessions> <seed0> <out.csv>
-import { FeatureEngine, FEATURES } from '../src/features.js';
+import { FeatureEngine, FEATURES } from '../src/features.ts';
 import fs from 'node:fs';
 
 export const CLASSES = ['none', 'blocked', 'lost', 'confused', 'waiting', 'frustrated'];

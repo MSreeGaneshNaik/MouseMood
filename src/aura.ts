@@ -4,34 +4,39 @@
 // a drifting compass tick, waiting = a progress arc, away = fades out.
 // One canvas, pointer-events none, sleeps when nothing changes.
 
-const COLOR = { none: [38, 37, 30], frustrated: [194, 54, 31], confused: [183, 121, 31], lost: [107, 79, 187], waiting: [36, 86, 214], away: [138, 135, 126] };
-const RADIUS = { none: 13, frustrated: 10, confused: 18, lost: 30, waiting: 16, away: 13 };
+import { COLOR as HEX, LABEL } from './types.ts';
+import type { Mood, Reading } from './types.ts';
 
-const LABEL = { none: 'Neutral', frustrated: 'Frustrated', confused: 'Confused', lost: 'Lost', waiting: 'Waiting', away: 'Away' };
+type AuraMood = Mood | 'none';
+const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const COLOR = Object.fromEntries(Object.entries(HEX).map(([k, v]) => [k, rgb(v)])) as Record<AuraMood, number[]>;
+const RADIUS: Record<AuraMood, number> = { none: 13, frustrated: 10, confused: 18, lost: 30, waiting: 16, away: 13 };
 const HIT = 'a[href],button,input,select,textarea,summary,label,[role=button],[role=link],[role=tab],[role=checkbox],[tabindex]';
 
-export function mountAura(root, { guides = true } = {}) {
+export interface Aura { set(r: Reading): void; stop(): void }
+
+export function mountAura(root: ShadowRoot | HTMLElement, { guides = true } = {}): Aura {
   const cv = document.createElement('canvas');
   cv.setAttribute('aria-hidden', 'true');
   cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483646';
   root.appendChild(cv);
-  const ctx = cv.getContext('2d');
+  const ctx = cv.getContext('2d')!;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let dpr = 1, W = 0, H = 0;
   const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
   size(); addEventListener('resize', size);
 
   // spring state (critically damped, response ~0.12 s): position, radius, colour, visibility
-  const s = { x: -99, y: -99, vx: 0, vy: 0, tx: -99, ty: -99, r: 13, rv: 0, c: [...COLOR.none], a: 0, ta: 0, mood: 'none', k: 0, tk: 0, spin: 0, seen: false, g: 0, tg: 0, spd: 0, box: null, score: 0 };
+  const s: { x: number; y: number; vx: number; vy: number; tx: number; ty: number; r: number; rv: number; c: number[]; a: number; ta: number; mood: AuraMood; k: number; tk: number; spin: number; seen: boolean; g: number; tg: number; spd: number; box: { x: number; y: number; w: number; h: number } | null; score: number } = { x: -99, y: -99, vx: 0, vy: 0, tx: -99, ty: -99, r: 13, rv: 0, c: [...COLOR.none], a: 0, ta: 0, mood: 'none', k: 0, tk: 0, spin: 0, seen: false, g: 0, tg: 0, spd: 0, box: null, score: 0 };
   let lastT = 0, lastX = 0, lastY = 0, boxAt = 0;
   let raf = 0, last = 0, lastMove = 0;
 
-  const onMove = e => {
+  const onMove = (e: PointerEvent) => {
     const t = performance.now();
     if (lastT) { const dt = Math.max(1, t - lastT), v = Math.hypot(e.clientX - lastX, e.clientY - lastY) / dt * 1000; s.spd += (v - s.spd) * Math.min(1, dt / 120); }
     lastT = t; lastX = e.clientX; lastY = e.clientY;
     s.tx = e.clientX; s.ty = e.clientY; lastMove = t; s.tg = guides ? 1 : 0;
-    if (guides && t - boxAt > 80) { boxAt = t; const el = document.elementFromPoint(e.clientX, e.clientY), h = el && el.closest && el.closest(HIT); const r = h && h.getBoundingClientRect(); s.box = r && r.width < W * 0.9 ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; }
+    if (guides && t - boxAt > 80) { boxAt = t; const el = document.elementFromPoint(e.clientX, e.clientY), h = el?.closest(HIT); const r = h && h.getBoundingClientRect(); s.box = r && r.width < W * 0.9 ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; }
     if (!s.seen) { s.x = s.tx; s.y = s.ty; s.seen = true; }
     if (s.mood !== 'away') s.ta = 1;
     wake();
@@ -39,12 +44,12 @@ export function mountAura(root, { guides = true } = {}) {
   addEventListener('pointermove', onMove, { passive: true });
   document.addEventListener('mouseleave', () => { s.ta = 0; wake(); });
 
-  function spring(x, v, target, w, dt) {           // exact critically damped step (stable at any dt)
+  function spring(x: number, v: number, target: number, w: number, dt: number): [number, number] {           // exact critically damped step (stable at any dt)
     const c1 = x - target, c2 = v + w * c1, e = Math.exp(-w * dt);
     return [target + (c1 + c2 * dt) * e, (c2 - w * (c1 + c2 * dt)) * e];
   }
 
-  function frame(now) {
+  function frame(now: number) {
     const dt = Math.min(0.05, (now - (last || now)) / 1000) || 0.016; last = now;
     const rm = reduce.matches, w = 2 * Math.PI / 0.12;
     if (rm) { s.x = s.tx; s.y = s.ty; s.vx = s.vy = 0; }
@@ -71,7 +76,7 @@ export function mountAura(root, { guides = true } = {}) {
   // pixel guides: crosshair hairlines with ruler ticks, an outline of the control under the
   // pointer with its size, and a small live readout of position, speed and mood
   function drawGuides() {
-    const [r, g, b] = s.c.map(Math.round), al = s.g * s.a, col = v => `rgba(${r},${g},${b},${v * al})`;
+    const [r, g, b] = s.c.map(Math.round), al = s.g * s.a, col = (v: number) => `rgba(${r},${g},${b},${v * al})`;
     const x = Math.round(s.x) + 0.5, y = Math.round(s.y) + 0.5;
     ctx.lineWidth = 1; ctx.lineCap = 'butt';
     ctx.strokeStyle = col(0.16); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
@@ -82,7 +87,7 @@ export function mountAura(root, { guides = true } = {}) {
     }
     ctx.stroke();
     ctx.font = '500 10.5px system-ui, -apple-system, sans-serif'; ctx.textBaseline = 'middle';
-    const tag = (txt, tx, ty, fill) => { const w = ctx.measureText(txt).width + 10; ctx.fillStyle = fill; ctx.fillRect(Math.round(tx), Math.round(ty - 8), Math.round(w), 16); ctx.fillStyle = `rgba(255,255,255,${0.95 * al})`; ctx.fillText(txt, Math.round(tx + 5), Math.round(ty)); return w; };
+    const tag = (txt: string, tx: number, ty: number, fill: string) => { const w = ctx.measureText(txt).width + 10; ctx.fillStyle = fill; ctx.fillRect(Math.round(tx), Math.round(ty - 8), Math.round(w), 16); ctx.fillStyle = `rgba(255,255,255,${0.95 * al})`; ctx.fillText(txt, Math.round(tx + 5), Math.round(ty)); return w; };
     if (s.box) {                                         // outline the control and give its size
       const bx = Math.round(s.box.x) + 0.5, by = Math.round(s.box.y) + 0.5, bw = Math.round(s.box.w), bh = Math.round(s.box.h);
       ctx.strokeStyle = col(0.85); ctx.setLineDash([3, 3]); ctx.strokeRect(bx, by, bw, bh); ctx.setLineDash([]);
@@ -94,8 +99,8 @@ export function mountAura(root, { guides = true } = {}) {
     lines.forEach((t, i) => tag(t, lx, ly + i * 18, i === 2 ? col(0.92) : `rgba(38,37,30,${0.78 * al})`));
   }
 
-  function draw(t, rm) {
-    const [r, g, b] = s.c.map(Math.round), col = al => `rgba(${r},${g},${b},${al * s.a})`;
+  function draw(t: number, rm: boolean) {
+    const [r, g, b] = s.c.map(Math.round), col = (al: number) => `rgba(${r},${g},${b},${al * s.a})`;
     let x = s.x, y = s.y, R = s.r;
     ctx.lineCap = 'round';
     if (s.mood === 'frustrated' && !rm) { x += Math.sin(t * 47) * 1.6 * s.k; y += Math.cos(t * 53) * 1.6 * s.k; }
@@ -127,8 +132,8 @@ export function mountAura(root, { guides = true } = {}) {
   }
 
   return {
-    set(r) {                                         // r = MoodCore output
-      const m = r.mood === 'away' ? 'away' : r.alert ? (r.mood === 'blocked' ? 'frustrated' : r.mood) : 'none';
+    set(r: Reading) {                                // r = MoodCore output
+      const m: AuraMood = r.mood === 'away' ? 'away' : r.alert && r.mood ? r.mood : 'none';
       if (m !== s.mood) { s.mood = m; s.rv += m === 'none' ? 0 : 60; }  // a small kick when the mood changes
       s.score = m === 'none' ? (r.probs?.none ?? 0) : (r.score || 0);
       s.tk = m === 'none' || m === 'away' ? 0 : Math.max(0.3, Math.min(1, r.score || 0));

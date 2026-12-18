@@ -1,8 +1,8 @@
 // Score saved live-site agent sessions with a model, exactly as the page would run it.
 //   node bench/score.mjs model/mood.min.json [--json out.json]
 import fs from 'node:fs';
-import { loadModel } from '../src/runtime.js';
-import { MoodCore } from '../src/mood.js';
+import { loadModel } from '../src/runtime.ts';
+import { MoodCore } from '../src/mood.ts';
 import { labelAt, CLASSES } from '../sim/simulate.js';
 
 const UI = { none: null, blocked: 'frustrated', lost: 'lost', confused: 'confused', waiting: 'waiting', frustrated: 'frustrated' };

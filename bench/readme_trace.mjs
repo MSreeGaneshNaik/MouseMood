@@ -2,8 +2,8 @@
 // episodes (ground truth from the bot) and what Mouse Mood said, second by second.
 //   node bench/readme_trace.mjs [runfile] > assets/readme/session.svg
 import fs from 'node:fs';
-import { loadModel } from '../src/runtime.js';
-import { MoodCore } from '../src/mood.js';
+import { loadModel } from '../src/runtime.ts';
+import { MoodCore } from '../src/mood.ts';
 const model = loadModel(fs.readFileSync('model/mood.min.json', 'utf8'));
 const UI = { blocked: 'frustrated', lost: 'lost', confused: 'confused', waiting: 'waiting', frustrated: 'frustrated' };
 const COL = { frustrated: '#c2361f', confused: '#b7791f', lost: '#6b4fbb', waiting: '#2456d6' };

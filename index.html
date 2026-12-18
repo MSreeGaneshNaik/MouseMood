@@ -8,7 +8,9 @@
 <meta name="description" content="Paste a link. The site opens with an 8 KB in-browser model that reads the pointer and says when someone looks frustrated, confused, lost or stuck waiting.">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
-<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500&display=swap" rel="stylesheet"></noscript>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%2326251e' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%232456d6'/%3E%3C/svg%3E">
 <style>
 :root {
   --bg: #dfdedb; --surface: #d3d2ce; --deep: #26251e; --ink: #26251e; --muted: #5f5d55;
@@ -86,7 +88,7 @@ section { padding: 0 var(--margin); }
 .how .step::before { content: ''; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 2px; background: var(--surface); transition: background .3s; }
 .how .step.on::before { background: var(--accent); }
 .how .facts { list-style: none; padding: 0; margin: 20px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.how .facts li { background: var(--surface); border-radius: 999px; padding: 7px 14px; font-size: var(--step-small); color: var(--muted); transition: background .3s, color .3s; }
+.how .facts li { background: var(--surface); border-radius: 999px; padding: 7px 14px; font-size: var(--step-small); color: #45433c; transition: background .3s, color .3s; }
 .how .step.on .facts li { background: var(--paper); color: var(--ink); }
 .how .step h3 { font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2rem); color: var(--muted); transition: color .3s; }
 .how .step p { margin-top: 12px; max-width: 40ch; color: var(--muted); }
@@ -163,13 +165,15 @@ td.big { font-size: var(--step-lead); font-weight: 500; letter-spacing: -0.02em;
 .recall span { color: var(--muted); font-size: var(--step-small); }
 
 /* faq */
-.faq .grid > ul { grid-column: 1 / 6; list-style: none; margin: 0; padding: 0; }
+.faq .qcol { grid-column: 1 / 6; }
+.faq .qcol ul { list-style: none; margin: 0; padding: 0; }
+.faq #faq-h { font-size: 1.125rem; font-weight: 400; letter-spacing: -0.01em; color: var(--muted); margin-bottom: 18px; }
 .faq li { margin-bottom: 18px; }
-.faq li:first-child { color: var(--muted); }
+.faq button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 .faq button { all: unset; cursor: pointer; display: flex; gap: 14px; align-items: baseline; color: var(--muted); font-size: 1.125rem; }
 .faq button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; transform: translateY(-2px); transition: background .15s; }
-.faq button[aria-selected="true"] { color: var(--ink); }
-.faq button[aria-selected="true"]::before { background: var(--accent); }
+.faq button[aria-expanded="true"] { color: var(--ink); }
+.faq button[aria-expanded="true"]::before { background: var(--accent); }
 .faq button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .faq .pane { grid-column: 7 / 13; position: sticky; top: 120px; align-self: start; font-size: clamp(1.375rem, 1.1rem + .9vw, 1.75rem); line-height: 1.3; max-width: 30ch; transition: opacity .15s; }
 .faq .inline { display: none; }
@@ -339,11 +343,11 @@ footer nav { display: flex; gap: 24px; flex-wrap: wrap; }
   <h2 id="wild-h">On real websites</h2>
   <p class="intro">Screenshots taken by our test visitors on public practice sites, with the readout in the corner reacting as it happened.</p>
   <div class="shots">
-    <figure class="a"><img src="assets/live-saucedemo.jpg" width="1280" height="800" alt="Swag Labs login page showing a username error, with the Mouse Mood readout saying Frustrated: 4 quick presses on one spot"><figcaption><b>saucedemo.com.</b> Four presses on Login with the fields empty: frustrated, with the reason.</figcaption></figure>
-    <figure class="b"><img src="assets/live-todomvc.jpg" width="1280" height="800" loading="lazy" alt="TodoMVC page with the readout saying Confused after the pointer circled the heading"><figcaption><b>TodoMVC.</b> Circling one spot without pressing: confused.</figcaption></figure>
-    <figure class="c"><img src="assets/live-the-internet.jpg" width="1280" height="800" loading="lazy" alt="The Internet dynamic controls page with the readout saying Frustrated after presses on a disabled field"><figcaption><b>the-internet.</b> Presses on a disabled field.</figcaption></figure>
-    <figure class="d"><img src="assets/live-selenium.jpg" width="1280" height="800" loading="lazy" alt="Selenium web form with the readout saying Frustrated after presses on the disabled input"><figcaption><b>Selenium web form.</b> The disabled input, pressed again and again.</figcaption></figure>
-    <figure class="e"><img src="assets/live-automationexercise.jpg" width="1280" height="800" loading="lazy" alt="Automation Exercise shop with the readout saying Frustrated after the pointer was shaken"><figcaption><b>automationexercise.com.</b> The pointer shaken back and forth.</figcaption></figure>
+    <figure class="a"><img src="assets/live-saucedemo.jpg" srcset="assets/live-saucedemo-640.webp 640w, assets/live-saucedemo-1280.webp 1280w" sizes="(max-width: 760px) 100vw, 60vw" width="1280" height="800" loading="lazy" decoding="async" alt="Swag Labs login page showing a username error, with the Mouse Mood readout saying Frustrated: 4 quick presses on one spot"><figcaption><b>saucedemo.com.</b> Four presses on Login with the fields empty: frustrated, with the reason.</figcaption></figure>
+    <figure class="b"><img src="assets/live-todomvc.jpg" srcset="assets/live-todomvc-640.webp 640w, assets/live-todomvc-1280.webp 1280w" sizes="(max-width: 760px) 100vw, 30vw" width="1280" height="800" loading="lazy" decoding="async" alt="TodoMVC page with the readout saying Confused after the pointer circled the heading"><figcaption><b>TodoMVC.</b> Circling one spot without pressing: confused.</figcaption></figure>
+    <figure class="c"><img src="assets/live-the-internet.jpg" srcset="assets/live-the-internet-640.webp 640w, assets/live-the-internet-1280.webp 1280w" sizes="(max-width: 760px) 100vw, 30vw" width="1280" height="800" loading="lazy" decoding="async" alt="The Internet dynamic controls page with the readout saying Frustrated after presses on a disabled field"><figcaption><b>the-internet.</b> Presses on a disabled field.</figcaption></figure>
+    <figure class="d"><img src="assets/live-selenium.jpg" srcset="assets/live-selenium-640.webp 640w, assets/live-selenium-1280.webp 1280w" sizes="(max-width: 760px) 100vw, 30vw" width="1280" height="800" loading="lazy" decoding="async" alt="Selenium web form with the readout saying Frustrated after presses on the disabled input"><figcaption><b>Selenium web form.</b> The disabled input, pressed again and again.</figcaption></figure>
+    <figure class="e"><img src="assets/live-automationexercise.jpg" srcset="assets/live-automationexercise-640.webp 640w, assets/live-automationexercise-1280.webp 1280w" sizes="(max-width: 760px) 100vw, 30vw" width="1280" height="800" loading="lazy" decoding="async" alt="Automation Exercise shop with the readout saying Frustrated after the pointer was shaken"><figcaption><b>automationexercise.com.</b> The pointer shaken back and forth.</figcaption></figure>
   </div>
 </section>
 
@@ -406,9 +410,10 @@ footer nav { display: flex; gap: 24px; flex-wrap: wrap; }
 
 <section class="faq sec-gap" aria-labelledby="faq-h">
   <div class="grid">
-    <ul role="tablist" aria-orientation="vertical" id="qs">
-      <li id="faq-h">Questions</li>
-    </ul>
+    <div class="qcol">
+      <h2 id="faq-h">Questions</h2>
+      <ul id="qs"></ul>
+    </div>
     <div class="pane" id="pane" aria-live="polite"></div>
   </div>
 </section>
@@ -431,9 +436,9 @@ footer nav { display: flex; gap: 24px; flex-wrap: wrap; }
 document.documentElement.classList.add('js');
 (() => {
   const $ = s => document.querySelector(s);
-  const COLOR = { frustrated: '#c2361f', confused: '#b7791f', lost: '#6b4fbb', waiting: '#2456d6', away: '#8a877e' };
+  const { COLOR } = MouseMood;
   const NAMES = { none: 'Neutral', blocked: 'Blocked', lost: 'Lost', confused: 'Confused', waiting: 'Waiting', frustrated: 'Frustrated' };
-  const LABEL = { frustrated: 'Frustrated', confused: 'Confused', lost: 'Lost', waiting: 'Waiting', away: 'Away' };
+  const { LABEL } = MouseMood;
   $('#p-rows').innerHTML = Object.entries(NAMES).map(([k, n]) => `<div class="r" data-k="${k}"><span>${n}</span><span class="bar"><i style="width:0"></i></span><b>0%</b></div>`).join('');
   const SHOW = ['spd_mean', 'rev_rate', 'shake_max', 'circ3', 'burst', 'disabled8', 'hover_ctrl', 'scroll_rev15', 'since_press', 'since_progress', 'del_ratio15', 'idle_now'];
   const NICE = { spd_mean: 'speed px/s', rev_rate: 'reversals /s', shake_max: 'shake', circ3: 'circling', burst: 'presses in 1 s', disabled8: 'disabled presses', hover_ctrl: 'hovering controls s', scroll_rev15: 'scroll reversals', since_press: 's since a press', since_progress: 's since progress', del_ratio15: 'deleting', idle_now: 's still' };
@@ -504,10 +509,10 @@ document.documentElement.classList.add('js');
   const qs = $('#qs'), pane = $('#pane');
   QA.forEach(([q, a], i) => {
     const li = document.createElement('li');
-    li.innerHTML = `<button role="tab" id="q${i}" aria-selected="${i === 0}">${q}</button><p class="inline" ${i ? 'hidden' : ''}>${a}</p>`;
+    li.innerHTML = `<button type="button" id="q${i}" aria-controls="pane" aria-expanded="${i === 0}">${q}</button><p class="inline" ${i ? 'hidden' : ''}>${a}</p>`;
     qs.appendChild(li);
   });
-  const pick = i => { qs.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-selected', j === i)); qs.querySelectorAll('.inline').forEach((p, j) => p.hidden = j !== i); pane.style.opacity = 0; setTimeout(() => { pane.textContent = QA[i][1]; pane.style.opacity = 1; }, 120); };
+  const pick = i => { qs.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-expanded', j === i)); qs.querySelectorAll('.inline').forEach((p, j) => p.hidden = j !== i); pane.style.opacity = 0; setTimeout(() => { pane.textContent = QA[i][1]; pane.style.opacity = 1; }, 120); };
   pane.textContent = QA[0][1];
   qs.querySelectorAll('button').forEach((b, i) => { b.addEventListener('click', () => pick(i)); b.addEventListener('mouseenter', () => matchMedia('(min-width: 761px)').matches && pick(i)); b.addEventListener('focus', () => pick(i)); });
 })();

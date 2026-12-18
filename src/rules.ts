@@ -1,9 +1,14 @@
 // Fast tier: the obvious cases, read from the last 1-2 seconds, every 66 ms.
 // Each rule returns a mood and a plain-words reason so developers know what to fix.
 
-export function fastRules(eng, now) {
+import type { FeatureEngine } from './features.ts';
+import type { UiMood } from './types.ts';
+
+export interface RuleHit { mood: UiMood; strength: number; reason: string }
+
+export function fastRules(eng: FeatureEngine, now: number): RuleHit | null {
   const P = eng.presses;
-  const recent = [];
+  const recent: typeof P = [];
   for (let i = P.length - 1; i >= 0 && P[i].t >= now - 1500; i--) recent.push(P[i]);
 
   // a press on a disabled control

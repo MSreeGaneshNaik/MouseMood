@@ -1,31 +1,38 @@
 // MoodCore: feature engine + fast rules + trees + smoother. DOM-free.
-import { FeatureEngine, FEATURES } from './features.js';
-import { predict } from './runtime.js';
-import { fastRules } from './rules.js';
-
-const UI_MOOD = { none: null, blocked: 'frustrated', lost: 'lost', confused: 'confused', waiting: 'waiting', frustrated: 'frustrated' };
+import { FeatureEngine, FEATURES } from './features.ts';
+import { predict } from './runtime.ts';
+import { fastRules } from './rules.ts';
+import type { RuleHit } from './rules.ts';
+import { UI_MOOD } from './types.ts';
+import type { Model, ModelClass, Mood, MoodEvent, Reading, UiMood } from './types.ts';
+import type { Baseline } from './features.ts';
 const START = 0.30;     // reading where the reaction starts
 
 export class MoodCore {
-  constructor(model, { baseline, learn = true } = {}) {
+  model: Model; eng: FeatureEngine; learn: boolean;
+  score = 0; label: UiMood | null = null; reason = ''; cls: ModelClass | 'rule' = 'none';
+  lastHigh = -Infinity; lastT: number | null = null; lastModelT = -Infinity;
+  probs: Float64Array | null = null; feats: Float64Array | null = null;
+  ruleT = -Infinity; ruleHit: RuleHit | null = null; streak = 0; streakCls: string | null = null; newReading = false;
+  alertUntil = -1; alertMood: UiMood | null = null; alertReason = '';
+
+  constructor(model: Model, { baseline, learn = true }: { baseline?: Partial<Baseline>; learn?: boolean } = {}) {
     this.model = model;
     // a model trained on a subset of features: point its splits at the full vector
     if (model.features && model.features.join() !== FEATURES.join() && !model._remapped) {
       const ix = model.features.map(n => FEATURES.indexOf(n));
+      if (ix.includes(-1)) throw new Error('model uses a feature this engine does not compute: ' + model.features[ix.indexOf(-1)]);
       for (const tr of model.trees) for (let i = 0; i < tr.f.length; i++) tr.f[i] = ix[tr.f[i]];
       model._remapped = true;
     }
     this.eng = new FeatureEngine(baseline);
     this.learn = learn;
-    this.score = 0; this.label = null; this.reason = ''; this.cls = 'none';
-    this.lastHigh = -Infinity; this.lastT = null; this.lastModelT = -Infinity;
-    this.probs = null; this.feats = null; this.rule = null; this.ruleT = -Infinity; this.ruleHit = null; this.streak = 0; this.streakCls = null; this.newReading = false;
   }
 
-  push(e) { this.eng.push(e); }
+  push(e: MoodEvent): void { this.eng.push(e); }
 
-  reasonFor(cls, f) {
-    const g = n => f[FEATURES.indexOf(n)];
+  reasonFor(cls: ModelClass, f: Float64Array): string {
+    const g = (n: string) => f[FEATURES.indexOf(n)];
     switch (cls) {
       case 'blocked': return g('app_blocked') ? 'the step is blocked' : `${g('disabled30')} presses on a disabled control, no progress for ${Math.round(g('since_progress'))}s`;
       case 'lost': return `${g('nav60')} sections opened, ${Math.round(g('since_progress'))}s since progress`;
@@ -37,9 +44,10 @@ export class MoodCore {
   }
 
   // Call every ~66 ms. The trees run every 250 ms.
-  tick(now) {
+  tick(now: number): Reading {
     const dt = this.lastT === null ? 0.066 : Math.min(1, (now - this.lastT) / 1000);
     this.lastT = now;
+    this.eng.prune(now);   // also while away, so a tab left open for hours does not keep growing
     const st = this.eng.state(now);
 
     // Away: a plain rule, not the model; the screen stays as it is.
@@ -59,17 +67,18 @@ export class MoodCore {
     if (rule) { this.ruleHit = rule; this.ruleT = now; }
 
     // model reading: strongest non-neutral class against its own alert line
-    let target = 0, cls = 'none';
+    let target = 0, cls: ModelClass | 'rule' = 'none';
     if (this.probs) {
+      const probs = this.probs;
       this.model.classes.forEach((c, i) => {
         if (c === 'none') return;
         const thr = this.model.thresholds?.[c] ?? 0.65;
-        const p = this.probs[i];
+        const p = probs[i];
         const s = p <= START ? 0 : Math.min(1, (p - START) / Math.max(0.01, thr - START));
         if (s > target) { target = s; cls = c; }
       });
     }
-    let label = UI_MOOD[cls], reason = cls !== 'none' ? this.reasonFor(cls, this.feats) : '';
+    let label: UiMood | null = UI_MOOD[cls as ModelClass], reason = cls !== 'none' && this.feats ? this.reasonFor(cls as ModelClass, this.feats) : '';
     if (this.ruleHit && now - this.ruleT < 1500 && this.ruleHit.strength >= target) {
       target = this.ruleHit.strength; label = this.ruleHit.mood; reason = this.ruleHit.reason; cls = 'rule';
     }
@@ -93,13 +102,12 @@ export class MoodCore {
     return this.out(this.label, now);
   }
 
-  out(mood, now) {
-    const alert = mood !== 'away' && now < (this.alertUntil ?? -1);
-    if (alert) { mood = this.alertMood; }
+  out(mood: Mood | null, now: number): Reading {
+    const alert = mood !== 'away' && now < this.alertUntil, probs = this.probs;
     return {
-      t: now, mood: mood === 'away' ? 'away' : alert ? mood : (this.score > 0 ? this.label : null),
-      score: mood === 'away' ? this.score : this.score, alert, reason: alert ? this.alertReason : this.reason, source: this.cls,
-      probs: this.probs ? Object.fromEntries(this.model.classes.map((c, i) => [c, this.probs[i]])) : null,
+      t: now, mood: mood === 'away' ? 'away' : alert ? this.alertMood : (this.score > 0 ? this.label : null),
+      score: this.score, alert, reason: alert ? this.alertReason : this.reason, source: this.cls,
+      probs: probs ? Object.fromEntries(this.model.classes.map((c, i) => [c, probs[i]])) : null,
       features: this.feats,
     };
   }

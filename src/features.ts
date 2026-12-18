@@ -12,7 +12,9 @@
 //   {type:'app',   t, s, u}            s = 'progress' | 'nav' | 'blocked' | 'error' | 'busy' | 'idle'; u = page id on nav
 //   {type:'leave'|'enter'|'hidden'|'visible', t}
 
-export const FEATURES = [
+import type { MoodEvent, EventOf } from './types.ts';
+
+export const FEATURES: readonly string[] = [
   // movement, last 8 s
   'spd_mean', 'spd_p90', 'active_ratio', 'path_eff', 'rev_rate', 'shake_max',
   'turn_rate', 'circ3', 'circ8', 'submove_rate', 'hover_ctrl', 'idle_now', 'bbox8',
@@ -37,6 +39,9 @@ export const FEATURES = [
 export const NF = FEATURES.length;
 
 export const DEFAULT_BASELINE = { speed: 180, rev: 0.8, pressRate: 0.25, active: 0.35 };
+export type Baseline = typeof DEFAULT_BASELINE;
+export interface MoveStats { spd: number; p90: number; active: number; eff: number; rev: number; shake: number; turn: number; sub: number; hover: number; bbox: number; xs: Float64Array; ys: Float64Array; sp: Float64Array; n: number }
+type Timed = { t: number };
 
 const BIN = 50;          // ms, movement is resampled to 20 Hz so sampling rate doesn't matter
 const KEEP = 61000;      // ms of history kept
@@ -44,16 +49,18 @@ const MOVE_ON = 30;      // px/s that counts as moving
 const CELL = 100;        // px grid for "returning to the same places"
 
 export class FeatureEngine {
-  constructor(baseline) {
+  base: Baseline;
+  moves: EventOf<'move'>[] = []; presses: EventOf<'press'>[] = []; wheels: EventOf<'wheel'>[] = []; keys: EventOf<'key'>[] = [];
+  invalids: Timed[] = []; resubmits: Timed[] = []; app: EventOf<'app'>[] = [];
+  lastProgress: number | null = null; lastNav: number | null = null; blockedSince: number | null = null;
+  busy = false; start: number | null = null; out = false; hidden = false; nCalm = 0;
+  last: { m30: MoveStats; p30: number } | null = null;
+
+  constructor(baseline?: Partial<Baseline>) {
     this.base = { ...DEFAULT_BASELINE, ...(baseline || {}) };
-    this.moves = []; this.presses = []; this.wheels = []; this.keys = [];
-    this.invalids = []; this.resubmits = []; this.app = [];
-    this.lastProgress = null; this.lastNav = null; this.blockedSince = null;
-    this.busy = false; this.start = null; this.lastMoveT = null;
-    this.out = false; this.hidden = false;
   }
 
-  push(e) {
+  push(e: MoodEvent): void {
     if (this.start === null) this.start = e.t;
     switch (e.type) {
       case 'move': this.moves.push(e); this.out = false; break;
@@ -77,17 +84,17 @@ export class FeatureEngine {
     }
   }
 
-  prune(now) {
+  prune(now: number): void {
     const cut = now - KEEP;
-    for (const k of ['moves', 'presses', 'wheels', 'keys', 'invalids', 'resubmits', 'app']) {
-      const a = this[k]; let i = 0;
+    for (const a of [this.moves, this.presses, this.wheels, this.keys, this.invalids, this.resubmits, this.app] as Timed[][]) {
+      let i = 0;
       while (i < a.length && a[i].t < cut) i++;
       if (i) a.splice(0, i);
     }
   }
 
   // Resample movement to 50 ms bins between [from, now].
-  bins(now, ms) {
+  bins(now: number, ms: number) {
     const n = Math.round(ms / BIN), xs = new Float64Array(n), ys = new Float64Array(n), cs = new Uint8Array(n);
     const m = this.moves, from = now - ms;
     let j = 0; while (j < m.length && m[j].t < from) j++;
@@ -100,13 +107,13 @@ export class FeatureEngine {
     return { xs, ys, cs, n };
   }
 
-  moveStats(now, ms) {
+  moveStats(now: number, ms: number): MoveStats {
     const { xs, ys, cs, n } = this.bins(now, ms);
     const sp = new Float64Array(n);
     let path = 0, active = 0, turn = 0, revs = 0, hover = 0;
-    let ax = 0, ay = 0, dirx = 0, diry = 0, lastHead = null, hx = 0, hy = 0;
+    let ax = 0, ay = 0, dirx = 0, diry = 0, lastHead: number | null = null, hx = 0, hy = 0;
     let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
-    const revT = [];
+    const revT: number[] = [];
     for (let b = 1; b < n; b++) {
       const dx = xs[b] - xs[b - 1], dy = ys[b] - ys[b - 1], d = Math.hypot(dx, dy);
       sp[b] = d / (BIN / 1000); path += d;
@@ -152,9 +159,9 @@ export class FeatureEngine {
   }
 
   // Signed loops around one spot in the last `ms` (circling), only if it stays local.
-  circling(now, ms) {
+  circling(now: number, ms: number): number {
     const { xs, ys, n } = this.bins(now, ms);
-    let sum = 0, last = null, hx = 0, hy = 0, minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+    let sum = 0, last: number | null = null, hx = 0, hy = 0, minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
     for (let b = 1; b < n; b++) {
       hx += xs[b] - xs[b - 1]; hy += ys[b] - ys[b - 1];
       minx = Math.min(minx, xs[b]); maxx = Math.max(maxx, xs[b]); miny = Math.min(miny, ys[b]); maxy = Math.max(maxy, ys[b]);
@@ -168,17 +175,17 @@ export class FeatureEngine {
     return span < 320 && span > 12 ? Math.abs(sum) / (2 * Math.PI) : 0;
   }
 
-  compute(now) {
+  compute(now: number): Float64Array {
     this.prune(now);
     const f = new Float64Array(NF);
-    const since = (a, ms) => { let c = 0; for (let i = a.length - 1; i >= 0 && a[i].t >= now - ms; i--) c++; return c; };
+    const since = (a: Timed[], ms: number) => { let c = 0; for (let i = a.length - 1; i >= 0 && a[i].t >= now - ms; i--) c++; return c; };
     const m8 = this.moveStats(now, 8000), m30 = this.moveStats(now, 30000);
     let i = 0;
     f[i++] = m8.spd; f[i++] = m8.p90; f[i++] = m8.active; f[i++] = m8.eff; f[i++] = m8.rev; f[i++] = m8.shake;
     f[i++] = m8.turn; f[i++] = this.circling(now, 3000); f[i++] = this.circling(now, 8000); f[i++] = m8.sub; f[i++] = m8.hover;
     // idle_now: seconds since the pointer last moved
     let idle = 0; for (let b = m8.n - 1; b > 0 && m8.sp[b] <= MOVE_ON; b--) idle += BIN / 1000;
-    if (idle >= 7.9) { const lm = this.moves.length ? this.moves[this.moves.length - 1].t : this.start; idle = Math.min(60, (now - lm) / 1000); }
+    if (idle >= 7.9) { const lm = this.moves.length ? this.moves[this.moves.length - 1].t : (this.start ?? now); idle = Math.min(60, (now - lm) / 1000); }
     f[i++] = idle; f[i++] = m8.bbox;
     // presses
     const P = this.presses, p8 = P.filter(p => p.t >= now - 8000);
@@ -206,7 +213,7 @@ export class FeatureEngine {
     f[i++] = K15.length ? K15.filter(k => k.k === 'del').length / K15.length : 0;
     f[i++] = since(this.invalids, 30000); f[i++] = since(this.resubmits, 60000);
     // context
-    const ref = this.lastProgress ?? this.start;
+    const ref = this.lastProgress ?? this.start ?? now;
     f[i++] = Math.min(120, (now - ref) / 1000);
     const navs = this.app.filter(a => a.s === 'nav');
     f[i++] = navs.filter(a => a.t >= now - 15000).length; f[i++] = navs.filter(a => a.t >= now - 60000).length;
@@ -229,10 +236,10 @@ export class FeatureEngine {
     const b = this.base;
     f[i++] = m8.spd / b.speed; f[i++] = m8.rev / b.rev; f[i++] = (since(P, 30000) / 30) / b.pressRate; f[i++] = m8.active / b.active;
     // v2 lost signals
-    let nh15 = 0, nh60 = 0, lt = null, ln = 0;
+    let nh15 = 0, nh60 = 0, lt: number | null = null, ln = 0;
     for (const m of this.moves) { if (lt !== null && ln) { const d = Math.min(500, m.t - lt); if (m.t >= now - 15000) nh15 += d; if (m.t >= now - 60000) nh60 += d; } lt = m.t; ln = m.n || 0; }
     f[i++] = nh15 / 1000; f[i++] = nh60 / 1000;
-    const navs60 = navs.filter(a => a.t >= now - 60000), seenU = new Set(); let prev = 0;
+    const navs60 = navs.filter(a => a.t >= now - 60000), seenU = new Set<number>(); let prev = 0;
     for (const a of navs60) { const u = a.u ?? null; if (u !== null) { if (seenU.has(u)) prev++; seenU.add(u); } }
     f[i++] = seenU.size; f[i++] = prev;
     let s60abs = 0, s60rev = 0, sd60 = 0;
@@ -248,11 +255,11 @@ export class FeatureEngine {
   }
 
   // Slowly learn the person's usual pace. Call only when things are calm.
-  learnBaseline(f) {
-    const b = this.base, ix = n => f[FEATURES.indexOf(n)];
+  learnBaseline(f: Float64Array): void {
+    const b = this.base, ix = (n: string) => f[FEATURES.indexOf(n)];
     if (ix('active_ratio') < 0.05) return;           // resting pointer says nothing about pace
     // fast warm-up (running mean over the first ~10 s of calm use), then a slow ~5 min memory
-    this.nCalm = (this.nCalm || 0) + 1;
+    this.nCalm++;
     const rate = 1 / Math.min(1200, 8 + this.nCalm);
     b.speed += (Math.max(40, ix('spd_mean')) - b.speed) * rate;
     b.rev += (Math.max(0.1, ix('rev_rate')) - b.rev) * rate;
@@ -260,7 +267,7 @@ export class FeatureEngine {
     b.active += (Math.max(0.05, ix('active_ratio')) - b.active) * rate;
   }
 
-  state(now) {
+  state(now: number) {
     const lm = this.moves.length ? this.moves[this.moves.length - 1].t : this.start ?? now;
     return { out: this.out, hidden: this.hidden, still: (now - lm) / 1000 };
   }

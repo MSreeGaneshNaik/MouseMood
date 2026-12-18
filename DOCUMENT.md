@@ -36,14 +36,15 @@ The model is allowed to **abstain**. When it is unsure it shows "Neutral", so th
 
 | File | Job |
 |---|---|
-| `src/sensor.js` | Listens to the page and emits small event objects. It records no text and no keys beyond their kind. |
-| `src/features.js` | A rolling feature engine: 57 features over 8, 15, 30 and 60 s windows, some relative to a personal baseline. |
-| `src/rules.js` | Hand-written fast rules for unmistakable patterns. |
-| `src/runtime.js` | Loads the compact model format and evaluates the trees. |
-| `src/mood.js` | MoodCore: runs rules and model, applies per-class thresholds, streak, latch and smoothing, and writes the reason text. |
-| `src/index.js` | Public API: `MouseMood.create({model, onChange})`. It also saves the baseline to localStorage. |
-| `src/hud.js` | A floating, draggable readout in shadow DOM that mounts itself. |
-| `src/aura.js` | The cursor aura: a spring-follow ring whose shape shows the mood. |
+| `src/sensor.ts` | Listens to the page and emits small event objects. It records no text and no keys beyond their kind. |
+| `src/features.ts` | A rolling feature engine: 57 features over 8, 15, 30 and 60 s windows, some relative to a personal baseline. |
+| `src/rules.ts` | Hand-written fast rules for unmistakable patterns. |
+| `src/runtime.ts` | Loads the compact model format and evaluates the trees. |
+| `src/mood.ts` | MoodCore: runs rules and model, applies per-class thresholds, streak, latch and smoothing, and writes the reason text. |
+| `src/index.ts` | Public API: `MouseMood.create({model, onChange})`. It also saves the baseline to localStorage. |
+| `src/hud.ts` | A floating, draggable readout in shadow DOM that mounts itself. |
+| `src/aura.ts` | The cursor aura: a spring-follow ring whose shape shows the mood. |
+| `src/types.ts` | Shared types and the one copy of the mood labels and colours. |
 | `sim/simulate.js` | Synthetic users with planted episodes. This is the main training data. |
 | `bench/agents.mjs` | Scripted bots that drive real Chrome on 20 public practice sites. |
 | `bench/score.mjs` | Scores any model end to end on recorded live sessions. |
