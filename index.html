@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mouse Mood · see how a page feels to the person using it</title>
+<meta name="claude:search" content="Landing page for Mouse Mood, a tiny in-browser model that reads mouse and keyboard behaviour to tell when a visitor is calm, frustrated, confused, lost or waiting. Paste a link to open a site with the model running, see a live readout of your own pointer, screenshots from real test sites and accuracy results. Stone and blueprint palette, product-demo style.">
+<meta name="description" content="Paste a link. The site opens with an 8 KB in-browser model that reads the pointer and says when someone looks frustrated, confused, lost or stuck waiting.">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #dfdedb; --surface: #d3d2ce; --deep: #26251e; --ink: #26251e; --muted: #5f5d55;
+  --accent: #2456d6; --accent-ink: #fff; --paper: #ecebe8;
+  --frustrated: #c2361f; --confused: #9a6512; --lost: #6b4fbb; --waiting: #2456d6;
+  --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
+  --margin: clamp(20px, 3vw, 40px); --col: 27vw; --r: 4px;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; font: 400 var(--step-body)/1.45 Switzer, system-ui, -apple-system, sans-serif; letter-spacing: -0.01em; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+a { color: var(--ink); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+h1, h2, h3 { font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+
+/* ---------- hero ---------- */
+.top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 48px var(--margin) 0 var(--col); }
+.mark { display: flex; align-items: center; gap: 10px; font-weight: 500; text-decoration: none; }
+.mark svg { width: 22px; height: 22px; }
+.top nav a { font-size: var(--step-small); margin-left: 24px; }
+.hero { min-height: 100svh; position: relative; padding: 0 var(--margin) 0 var(--col); display: grid; grid-template-rows: 1fr auto; }
+.hero-col { align-self: start; margin-top: 30svh; width: min(560px, 100%); }
+.hero h1 { font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem); line-height: 1.15; }
+.hero .lead { margin-top: 16px; max-width: 46ch; }
+.open { margin-top: 32px; display: flex; gap: 8px; max-width: 560px; }
+.open input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; color: var(--ink); background: var(--paper); border: 0; border-radius: var(--r); padding: 14px 16px; }
+.open input::placeholder { color: var(--muted); }
+.open input:focus-visible { outline-offset: 0; }
+.btn { font: 500 1rem/1 Switzer, system-ui, sans-serif; letter-spacing: -0.01em; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: var(--r); padding: 14px 20px; cursor: pointer; white-space: nowrap; transition: transform .12s var(--ease), background .2s; text-decoration: none; display: inline-block; }
+.btn:hover { background: #1d48b8; }
+.btn:active { transform: scale(.97); }
+.hint { margin-top: 14px; font-size: var(--step-small); color: var(--muted); min-height: 1.4em; }
+.hint a { color: var(--ink); }
+.helper { margin-top: 20px; background: var(--paper); border-radius: var(--r); padding: 20px 22px; max-width: 560px; display: none; }
+.helper.on { display: block; animation: rise .5s var(--ease) both; }
+.helper h2 { font-size: 1.125rem; margin-bottom: 8px; }
+.helper ol { margin: 12px 0 0; padding-left: 20px; }
+.helper li { margin: 4px 0; }
+.helper .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
+.bm { display: inline-block; background: var(--deep); color: var(--paper); border-radius: var(--r); padding: 10px 14px; text-decoration: none; cursor: grab; font-weight: 500; }
+.ghost { background: transparent; color: var(--ink); padding: 10px 0; font-weight: 500; }
+
+/* the live readout: a real fragment of the product, reading this visitor */
+.peek { align-self: end; width: min(420px, 100%); background: var(--deep); color: #eceae4; border-radius: 10px 10px 0 0; padding: 18px 20px 26px; font: 400 14px/1.45 system-ui, -apple-system, sans-serif; }
+.peek .head { display: flex; align-items: center; gap: 10px; }
+.peek .dot { width: 10px; height: 10px; border-radius: 50%; background: #8a877e; transition: background .2s; }
+.peek .mood { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; flex: 1; }
+.peek .tag { color: #b9b6ac; font-size: 13px; }
+.peek .meter { height: 4px; background: #3a3930; border-radius: 2px; margin: 12px 0 10px; overflow: hidden; }
+.peek .meter i { display: block; height: 100%; width: 0; background: #8a877e; transition: width .1s linear; }
+.peek .why { color: #d6d3cb; min-height: 20px; }
+.peek .rows { display: grid; gap: 3px; margin-top: 10px; }
+.peek .r { display: grid; grid-template-columns: 78px 1fr 34px; gap: 8px; align-items: center; color: #b9b6ac; font-size: 13px; }
+.peek .r b { font-weight: 400; color: #eceae4; text-align: right; font-variant-numeric: tabular-nums; }
+.peek .bar { height: 3px; background: #3a3930; border-radius: 2px; overflow: hidden; }
+.peek .bar i { display: block; height: 100%; background: #b9b6ac; transition: width .2s; }
+
+/* ---------- sections ---------- */
+section { padding: 0 var(--margin); }
+.sec-gap { margin-top: clamp(120px, 16vw, 220px); }
+.grid { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 24px; }
+
+/* how it works: pinned fragment */
+.how h2 { font-size: var(--step-lead); margin-bottom: 8vh; }
+.how .steps { grid-column: 1 / 6; }
+.how .step { min-height: 80vh; display: flex; flex-direction: column; justify-content: center; }
+.how .step h3 { font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2rem); color: var(--muted); transition: color .3s; }
+.how .step p { margin-top: 12px; max-width: 40ch; color: var(--muted); }
+.how .step.on h3 { color: var(--ink); }
+.how .stage { grid-column: 7 / 13; position: sticky; top: 14vh; height: min(520px, 72vh); background: var(--surface); border-radius: var(--r); display: grid; place-items: center; overflow: hidden; align-self: start; margin-top: 8vh; }
+.state { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity .5s var(--ease); padding: 32px; }
+.state.on { opacity: 1; }
+.f-url { width: min(420px, 100%); background: var(--paper); border-radius: var(--r); padding: 14px 16px; font: 15px system-ui, sans-serif; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.f-url .go { background: var(--accent); color: #fff; border-radius: 3px; padding: 8px 12px; font-weight: 500; font-size: 14px; }
+.caret { display: inline-block; width: 1px; height: 18px; background: var(--ink); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+.f-page { width: min(420px, 100%); background: #fff; border-radius: 6px; padding: 18px; font: 14px/1.4 system-ui, sans-serif; color: #333; position: relative; }
+.f-page .item { display: flex; justify-content: space-between; padding: 10px 0; }
+.f-page .item + .item { border-top: 1px solid #ececec; }
+.f-page .pay { margin-top: 14px; background: #c9cfdf; color: #3d4a6b; text-align: center; padding: 10px; border-radius: 4px; font-weight: 500; }
+.f-page .ptr { position: absolute; right: 34%; bottom: 12px; width: 18px; }
+.f-page .ring { position: absolute; right: calc(34% + 2px); bottom: 26px; width: 26px; height: 26px; border: 2px solid var(--frustrated); border-radius: 50%; animation: ping 1.2s var(--ease) infinite; }
+.f-hud { width: min(320px, 100%); background: var(--deep); color: #eceae4; border-radius: 10px; padding: 16px 18px; font: 14px/1.45 system-ui, sans-serif; }
+.f-hud .mood { font-size: 22px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+.f-hud .mood i { width: 10px; height: 10px; border-radius: 50%; background: var(--frustrated); }
+.f-hud .meter { height: 4px; background: #3a3930; border-radius: 2px; margin: 12px 0 10px; }
+.f-hud .meter i { display: block; height: 100%; width: 100%; background: var(--frustrated); border-radius: 2px; }
+.f-hud .tip { margin-top: 12px; background: #3a3930; border-radius: 6px; padding: 10px 12px; color: #fff; }
+
+/* proof: tiles */
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tile { background: var(--surface); border-radius: var(--r); aspect-ratio: 3 / 2; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; }
+.tile b { font-size: clamp(1.125rem, .9rem + .7vw, 1.625rem); font-weight: 500; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.tile span { color: #4a4841; font-size: var(--step-small); }
+.tile.head { grid-column: span 2; aspect-ratio: auto; background: var(--accent); color: var(--accent-ink); }
+.tile.head h2 { font-size: clamp(2rem, 1.2rem + 2.4vw, 3.25rem); }
+.tile.head p { color: #dfe6fb; max-width: 40ch; }
+
+/* showcase: what it sees / what it says */
+.split { display: grid; grid-template-columns: 1fr 1fr; margin: 0 calc(-1 * var(--margin)); min-height: 90svh; }
+.split > div { position: relative; padding: 14svh var(--margin) 96px; }
+.sees { background: var(--deep); color: #eceae4; }
+.says { background: var(--paper); }
+.sees pre { margin: 0; font: 15px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: #d6d3cb; height: 52svh; overflow: hidden; white-space: pre; mask-image: linear-gradient(#000 70%, transparent); }
+.sees p.note, .says p.note { max-width: 36ch; margin-bottom: 20px; }
+.says p.note { margin-left: auto; text-align: right; }
+.sees p.note { color: #d6d3cb; }
+.split .h { margin: 0 0 24px; font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1; margin: 0; }
+.says .h { text-align: right; }
+.says .feats { margin-left: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 24px; font: 14px/1.6 system-ui, sans-serif; max-width: 520px; }
+.says .feats div { display: flex; justify-content: space-between; color: var(--muted); }
+.says .feats b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* in the wild */
+.wild h2 { font-size: var(--step-head); max-width: 16ch; }
+.wild .intro { margin-top: 20px; max-width: 52ch; }
+.shots { margin-top: 56px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px 24px; }
+.shots figure { margin: 0; }
+.shots img { width: 100%; height: auto; display: block; border-radius: var(--r); background: var(--surface); }
+.shots figcaption { margin-top: 10px; font-size: var(--step-small); color: var(--muted); max-width: 48ch; }
+.shots figcaption b { color: var(--ink); font-weight: 500; }
+.shots .a { grid-column: 1 / 9; } .shots .b { grid-column: 9 / 13; align-self: end; }
+.shots .c { grid-column: 1 / 5; } .shots .d { grid-column: 5 / 9; } .shots .e { grid-column: 9 / 13; }
+@media (max-width: 760px) { .shots { display: block; } .shots figure + figure { margin-top: 32px; } }
+
+/* results */
+.results .grid > div:first-child { grid-column: 1 / 5; }
+.results .grid > div:last-child { grid-column: 6 / 13; }
+.results h2 { font-size: var(--step-head); }
+.results .grid > div:first-child p { margin-top: 20px; color: var(--muted); max-width: 38ch; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 14px 12px 14px 0; vertical-align: top; }
+thead th { font-weight: 500; font-size: var(--step-small); color: var(--muted); border-bottom: 1px solid #c4c2bc; }
+tbody td { border-bottom: 1px solid #cfcdc8; }
+tbody td:first-child { color: var(--muted); max-width: 22ch; }
+td.big { font-size: var(--step-lead); font-weight: 500; letter-spacing: -0.02em; }
+.recall { margin-top: 28px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.recall div { background: var(--surface); border-radius: var(--r); padding: 16px; }
+.recall b { display: block; font-size: var(--step-lead); font-weight: 500; }
+.recall span { color: var(--muted); font-size: var(--step-small); }
+
+/* faq */
+.faq .grid > ul { grid-column: 1 / 6; list-style: none; margin: 0; padding: 0; }
+.faq li { margin-bottom: 18px; }
+.faq li:first-child { color: var(--muted); }
+.faq button { all: unset; cursor: pointer; display: flex; gap: 14px; align-items: baseline; color: var(--muted); font-size: 1.125rem; }
+.faq button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; transform: translateY(-2px); transition: background .15s; }
+.faq button[aria-selected="true"] { color: var(--ink); }
+.faq button[aria-selected="true"]::before { background: var(--accent); }
+.faq button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.faq .pane { grid-column: 7 / 13; position: sticky; top: 120px; align-self: start; font-size: clamp(1.375rem, 1.1rem + .9vw, 1.75rem); line-height: 1.3; max-width: 30ch; transition: opacity .15s; }
+.faq .inline { display: none; }
+
+footer { margin-top: 18svh; padding: 0 var(--margin) 30px; display: grid; grid-template-columns: 1fr auto 1fr; font-size: var(--step-small); color: var(--muted); }
+footer nav { display: flex; gap: 24px; }
+footer .end { text-align: right; }
+
+/* motion */
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+.js .reveal > * { opacity: 0; transform: translateY(24px); }
+.js .reveal.in > * { animation: rise .8s var(--ease) both; }
+.js .reveal.in > *:nth-child(2) { animation-delay: 70ms; }
+.js .reveal.in > *:nth-child(3) { animation-delay: 140ms; }
+.js .reveal.in > *:nth-child(4) { animation-delay: 210ms; }
+.load > * { animation: rise .9s var(--ease) both; }
+.load > *:nth-child(2) { animation-delay: 80ms; } .load > *:nth-child(3) { animation-delay: 160ms; } .load > *:nth-child(4) { animation-delay: 240ms; }
+.peek { animation: up 1s .35s var(--ease) both; }
+@keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .js .reveal > * { opacity: 1; transform: none; }
+}
+
+/* tablet */
+@media (max-width: 1100px) {
+  .how .steps { grid-column: 1 / 7; } .how .stage { grid-column: 7 / 13; }
+  .how .step h3 { font-size: 1.5rem; }
+  .results .grid { display: block; } .results .grid > div:last-child { margin-top: 40px; }
+  .recall { grid-template-columns: repeat(3, 1fr); }
+  .split > div { min-width: 0; }
+  .says .feats { grid-template-columns: 1fr; }
+}
+/* phone */
+@media (max-width: 760px) {
+  :root { --col: var(--margin); }
+  .top { padding-top: 32px; }
+  .hero-col { margin-top: 24svh; }
+  .open { flex-direction: column; }
+  .peek { width: 100%; }
+  .how .grid { display: block; }
+  .how .stage { position: sticky; top: 0; height: 46svh; margin: 0 calc(-1 * var(--margin)); border-radius: 0; z-index: 1; }
+  .how .step { min-height: 60svh; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .tile.head { grid-column: span 2; }
+  .tile { padding: 16px; }
+  .split { grid-template-columns: 1fr; }
+  .split > div { min-height: 62svh; padding-top: 48px; }
+  .split .h { font-size: 11vw; }
+  .results .grid, .faq .grid { display: block; }
+  .results .grid > div:last-child { margin-top: 40px; overflow-x: auto; }
+  .recall { grid-template-columns: repeat(2, 1fr); }
+  .faq .pane { display: none; }
+  .faq .inline { display: block; margin: 10px 0 0 22px; font-size: 1.1875rem; color: var(--ink); }
+  footer { grid-template-columns: 1fr; gap: 8px; margin-top: 20svh; }
+  footer .end { text-align: left; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="./" aria-label="Mouse Mood home">
+    <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 2l12 9-5.2 1.1L15 19l-2.6 1.2-3.2-6.9L5 17z" fill="#26251e"/></svg>Mouse Mood</a>
+  <nav><a href="#how">How it works</a><a href="#results">Accuracy</a><a href="https://github.com/MSreeGaneshNaik/MouseMood">GitHub</a></nav>
+</header>
+
+<main>
+<section class="hero" aria-labelledby="t">
+  <div class="hero-col load">
+    <h1 id="t">See how a page feels to the person using it</h1>
+    <p class="lead">Paste a link. The site opens with an 8 KB model that reads the pointer and says when someone looks frustrated, confused, lost or stuck waiting.</p>
+    <form class="open" id="open" novalidate>
+      <label for="url" class="sr" hidden>Website link</label>
+      <input id="url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://www.saucedemo.com" aria-label="Website link" required>
+      <button class="btn" type="submit">Open with Mouse Mood</button>
+    </form>
+    <p class="hint" id="hint">No link handy? <a href="demo/">Try the test store</a>, it has problems planted on purpose.</p>
+    <div class="helper" id="helper" role="region" aria-labelledby="helper-h">
+      <h2 id="helper-h">Add the helper once, then paste again</h2>
+      <p class="muted">Browsers don't let one website read inside another, so Mouse Mood needs a small helper to run on the site you open.</p>
+      <ol>
+        <li><a href="mouse-mood-extension.zip">Download the Chrome helper</a> and unzip it.</li>
+        <li>Open <b>chrome://extensions</b>, switch on Developer mode, choose Load unpacked and pick the folder.</li>
+        <li>Come back here and press Open with Mouse Mood again.</li>
+      </ol>
+      <div class="row">
+        <a class="bm" id="bm" href="#" title="Drag me to your bookmarks bar">Mouse Mood</a>
+        <span class="muted">Or drag this to your bookmarks bar and click it on any site.</span>
+      </div>
+      <div class="row"><a class="ghost" id="anyway" href="#" target="_blank" rel="noopener">Open the link without Mouse Mood</a></div>
+    </div>
+  </div>
+
+  <div class="peek" data-ui aria-label="Live reading of your pointer on this page">
+    <div class="head"><span class="dot" id="p-dot"></span><span class="mood" id="p-mood">Neutral</span><span class="tag">reading you, live</span></div>
+    <div class="meter"><i id="p-meter"></i></div>
+    <div class="why" id="p-why">Move, click and scroll. Try shaking the pointer.</div>
+    <div class="rows" id="p-rows"></div>
+  </div>
+</section>
+
+<section class="how sec-gap" id="how" aria-labelledby="how-h">
+  <div class="grid">
+    <div class="steps">
+      <h2 id="how-h">How it works</h2>
+      <div class="step on" data-s="0"><h3>Paste a link.</h3><p>It opens in a new tab with Mouse Mood switched on and a small readout in the corner.</p></div>
+      <div class="step" data-s="1"><h3>Use the site as usual.</h3><p>Four times a second the model reads 47 measures of the last few seconds: speed, wiggle, circling, repeated presses, scrolling back and forth, typing and deleting.</p></div>
+      <div class="step" data-s="2"><h3>Watch the reading change.</h3><p>Press a locked button four times and it reads frustrated within a quarter of a second, with the reason in plain words.</p></div>
+    </div>
+    <div class="stage" data-ui aria-hidden="true">
+      <div class="state on" data-s="0"><div class="f-url"><span>https://www.saucedemo.com<span class="caret"></span></span><span class="go">Open with Mouse Mood</span></div></div>
+      <div class="state" data-s="1"><div class="f-page">
+        <div class="item"><span>Backpack</span><span>€29.99</span></div>
+        <div class="item"><span>Bike light</span><span>€9.99</span></div>
+        <div class="item"><span>Fleece jacket</span><span>€49.99</span></div>
+        <div class="pay">Pay €89.97</div>
+        <span class="ring"></span>
+        <svg class="ptr" viewBox="0 0 22 22"><path d="M5 2l12 9-5.2 1.1L15 19l-2.6 1.2-3.2-6.9L5 17z" fill="#26251e" stroke="#fff" stroke-width="1.2"/></svg>
+      </div></div>
+      <div class="state" data-s="2"><div class="f-hud">
+        <div class="mood"><i></i>Frustrated</div>
+        <div class="meter"><i></i></div>
+        <div>4 quick presses on one spot</div>
+        <div class="tip">Pay unlocks once the terms are accepted.</div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="wild sec-gap" id="wild" aria-labelledby="wild-h">
+  <h2 id="wild-h">On real websites</h2>
+  <p class="intro">Screenshots taken by our test visitors on public practice sites, with the readout in the corner reacting as it happened.</p>
+  <div class="shots">
+    <figure class="a"><img src="assets/live-saucedemo.jpg" width="1280" height="800" alt="Swag Labs login page showing a username error, with the Mouse Mood readout saying Frustrated: 4 quick presses on one spot"><figcaption><b>saucedemo.com.</b> Four presses on Login with the fields empty: frustrated, with the reason.</figcaption></figure>
+    <figure class="b"><img src="assets/live-todomvc.jpg" width="1280" height="800" loading="lazy" alt="TodoMVC page with the readout saying Confused after the pointer circled the heading"><figcaption><b>TodoMVC.</b> Circling one spot without pressing: confused.</figcaption></figure>
+    <figure class="c"><img src="assets/live-the-internet.jpg" width="1280" height="800" loading="lazy" alt="The Internet dynamic controls page with the readout saying Frustrated after presses on a disabled field"><figcaption><b>the-internet.</b> Presses on a disabled field.</figcaption></figure>
+    <figure class="d"><img src="assets/live-selenium.jpg" width="1280" height="800" loading="lazy" alt="Selenium web form with the readout saying Frustrated after presses on the disabled input"><figcaption><b>Selenium web form.</b> The disabled input, pressed again and again.</figcaption></figure>
+    <figure class="e"><img src="assets/live-automationexercise.jpg" width="1280" height="800" loading="lazy" alt="Automation Exercise shop with the readout saying Frustrated after the pointer was shaken"><figcaption><b>automationexercise.com.</b> The pointer shaken back and forth.</figcaption></figure>
+  </div>
+</section>
+
+<section class="proof sec-gap" aria-labelledby="proof-h">
+  <div class="tiles reveal">
+    <div class="tile head"><h2 id="proof-h">Tested on 18 live websites</h2><p>Five scripted visitors per site, each with planted problems, 91 sessions in all.</p></div>
+    <div class="tile"><b>saucedemo.com</b><span>shop</span></div>
+    <div class="tile"><b>the-internet</b><span>disabled controls</span></div>
+    <div class="tile"><b>demoqa.com</b><span>forms</span></div>
+    <div class="tile"><b>automation&shy;exercise.com</b><span>shop</span></div>
+    <div class="tile"><b>parabank</b><span>banking</span></div>
+    <div class="tile"><b>OrangeHRM</b><span>HR app</span></div>
+    <div class="tile"><b>TodoMVC</b><span>to-do app</span></div>
+    <div class="tile"><b>Selenium web form</b><span>disabled fields</span></div>
+    <div class="tile"><b>+ 10 more</b><span>see the full list on GitHub</span></div>
+  </div>
+</section>
+
+<section class="sec-gap" aria-label="What it sees and what it says">
+  <div class="split">
+    <div class="sees">
+      <h2 class="h">What it sees</h2>
+      <p class="note">This is everything it gets from you right now: positions and timings. Never text, keys or what's on screen.</p>
+      <pre id="log" aria-live="off"></pre>
+    </div>
+    <div class="says" data-ui>
+      <h2 class="h">What it says</h2>
+      <p class="note muted">And this is what it makes of it, every 250 milliseconds.</p>
+      <div class="feats" id="feats"></div>
+    </div>
+  </div>
+</section>
+
+<section class="results sec-gap" id="results" aria-labelledby="res-h">
+  <div class="grid">
+    <div>
+      <h2 id="res-h">How accurate it is</h2>
+      <p>Honest numbers. On simulated people it is near the 99% goal. On real websites it hasn't seen, it is good at frustration and confusion and still weak at telling when someone is lost or waiting.</p>
+    </div>
+    <div class="reveal">
+      <table>
+        <thead><tr><th>Measure</th><th>Simulated visitors</th><th>Live sites it never trained on</th></tr></thead>
+        <tbody>
+          <tr><td>When it raises an alert, it's right</td><td class="big">98.1%</td><td class="big">92.3%</td></tr>
+          <tr><td>Calm time wrongly flagged</td><td class="big">0.6%</td><td class="big">1.7%</td></tr>
+          <tr><td>Problems caught within 10 seconds</td><td class="big">83.6%</td><td class="big">57.1%</td></tr>
+          <tr><td>Typical time to catch one</td><td class="big">1.6 s</td><td class="big">2.9 s</td></tr>
+        </tbody>
+      </table>
+      <div class="recall" aria-label="Problems caught on live sites, by kind">
+        <div><b>97%</b><span>frustrated</span></div>
+        <div><b>92%</b><span>confused</span></div>
+        <div><b>58%</b><span>blocked step</span></div>
+        <div><b>33%</b><span>lost</span></div>
+        <div><b>5%</b><span>waiting</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="faq sec-gap" aria-labelledby="faq-h">
+  <div class="grid">
+    <ul role="tablist" aria-orientation="vertical" id="qs">
+      <li id="faq-h">Questions</li>
+    </ul>
+    <div class="pane" id="pane" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span>Mouse Mood, a mood reader for web pages</span>
+  <nav><a href="demo/">Test store</a><a href="#results">Accuracy</a><a href="https://github.com/MSreeGaneshNaik/MouseMood">GitHub</a></nav>
+  <span class="end">2026 · nothing you do here leaves this page</span>
+</footer>
+
+<script src="dist/model.js"></script>
+<script src="dist/mouse-mood.js"></script>
+<script src="dist/mouse-mood-hud.js" defer></script>
+<script>
+document.documentElement.classList.add('js');
+(() => {
+  const $ = s => document.querySelector(s);
+  const COLOR = { frustrated: '#c2361f', confused: '#b7791f', lost: '#6b4fbb', waiting: '#2456d6', away: '#8a877e' };
+  const NAMES = { none: 'Neutral', blocked: 'Blocked', lost: 'Lost', confused: 'Confused', waiting: 'Waiting', frustrated: 'Frustrated' };
+  const LABEL = { frustrated: 'Frustrated', confused: 'Confused', lost: 'Lost', waiting: 'Waiting', away: 'Away' };
+  $('#p-rows').innerHTML = Object.entries(NAMES).map(([k, n]) => `<div class="r" data-k="${k}"><span>${n}</span><span class="bar"><i style="width:0"></i></span><b>0%</b></div>`).join('');
+  const SHOW = ['spd_mean', 'rev_rate', 'shake_max', 'circ3', 'burst', 'disabled8', 'hover_ctrl', 'scroll_rev15', 'since_press', 'since_progress', 'del_ratio15', 'idle_now'];
+  const NICE = { spd_mean: 'speed px/s', rev_rate: 'reversals /s', shake_max: 'shake', circ3: 'circling', burst: 'presses in 1 s', disabled8: 'disabled presses', hover_ctrl: 'hovering controls s', scroll_rev15: 'scroll reversals', since_press: 's since a press', since_progress: 's since progress', del_ratio15: 'deleting', idle_now: 's still' };
+
+  // ---- the model reading this visitor ----
+  const log = $('#log'); const lines = []; let lastLog = 0;
+  const mood = MouseMood.create({ model: window.MOOD_MODEL, onChange: r => {
+    const m = r.alert ? r.mood : r.mood === 'away' ? 'away' : null;
+    $('#p-mood').textContent = m ? LABEL[m] : 'Neutral';
+    $('#p-dot').style.background = m ? COLOR[m] : '#8a877e';
+    $('#p-meter').style.width = (r.score * 100).toFixed(0) + '%';
+    $('#p-meter').style.background = r.mood ? COLOR[r.mood] || '#8a877e' : '#8a877e';
+    $('#p-why').textContent = r.alert && r.reason ? r.reason[0].toUpperCase() + r.reason.slice(1) : m === 'away' ? 'You look away. Come back and move the pointer.' : 'Move, click and scroll. Try shaking the pointer.';
+    if (r.probs) for (const [k, v] of Object.entries(r.probs)) { const el = document.querySelector(`.r[data-k="${k}"]`); if (el) { el.querySelector('i').style.width = (v * 100).toFixed(0) + '%'; el.querySelector('b').textContent = (v * 100).toFixed(0) + '%'; } }
+    if (r.features) $('#feats').innerHTML = SHOW.map(n => `<div><span>${NICE[n]}</span><b>${(+r.features[MouseMood.FEATURES.indexOf(n)]).toFixed(n === 'spd_mean' ? 0 : 1)}</b></div>`).join('');
+  } });
+  mood.onEvent = e => {
+    const now = performance.now(); if (e.type === 'move' && now - lastLog < 60) return; lastLog = now;
+    const t = (e.t / 1000).toFixed(2).padStart(8);
+    const s = e.type === 'move' ? `${t}  move   x ${String(Math.round(e.x)).padStart(4)}  y ${String(Math.round(e.y)).padStart(4)}${e.c ? '  over a control' : ''}`
+      : e.type === 'press' ? `${t}  press  x ${String(Math.round(e.x)).padStart(4)}  y ${String(Math.round(e.y)).padStart(4)}  on ${e.k === 'ok' ? 'a control' : e.k === 'disabled' ? 'a disabled control' : 'nothing'}`
+      : e.type === 'wheel' ? `${t}  scroll ${e.dy > 0 ? 'down' : 'up'} ${Math.abs(Math.round(e.dy))}`
+      : e.type === 'key' ? `${t}  key    ${e.k === 'char' ? 'a character' : e.k === 'del' ? 'delete' : 'enter'}`
+      : `${t}  ${e.type}${e.s ? ' ' + e.s : ''}`;
+    lines.unshift(s); if (lines.length > 40) lines.pop();
+    log.textContent = lines.join('\n');
+  };
+
+  // ---- paste a link ----
+  const helperOn = () => document.documentElement.dataset.mouseMoodHelper === '1';
+  const base = new URL('.', location.href).href;
+  const bm = `javascript:(()=>{if(window.__mouseMoodHud)return;const s=document.createElement('script');s.src='${base}dist/mouse-mood-hud.js?'+Date.now();s.onerror=()=>alert('This site blocks outside scripts. Use the Chrome helper instead.');document.documentElement.appendChild(s)})()`;
+  $('#bm').href = bm;
+  $('#bm').addEventListener('click', e => { e.preventDefault(); $('#hint').textContent = 'Drag the Mouse Mood button to your bookmarks bar, then click it on any site.'; });
+  $('#open').addEventListener('submit', e => {
+    e.preventDefault();
+    let v = $('#url').value.trim();
+    if (!v) { $('#hint').textContent = 'Paste a website link first, for example https://www.saucedemo.com'; $('#url').focus(); return; }
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    let u; try { u = new URL(v); } catch { $('#hint').textContent = 'That doesn\'t look like a website link. Check it and try again.'; return; }
+    if (helperOn()) { window.postMessage({ mouseMood: 'open', url: u.href }, '*'); $('#hint').textContent = `Opened ${u.host} in a new tab with Mouse Mood on.`; return; }
+    $('#anyway').href = u.href;
+    $('#helper').classList.add('on');
+    $('#hint').textContent = '';
+  });
+
+  // ---- pinned how-it-works ----
+  const steps = [...document.querySelectorAll('.step')], states = [...document.querySelectorAll('.state')];
+  const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { const s = en.target.dataset.s; steps.forEach(x => x.classList.toggle('on', x.dataset.s === s)); states.forEach(x => x.classList.toggle('on', x.dataset.s === s)); } }), { rootMargin: '-45% 0px -45% 0px' });
+  steps.forEach(s => io.observe(s));
+
+  // ---- reveals ----
+  const ro = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); ro.unobserve(en.target); } }), { threshold: 0.15 });
+  document.querySelectorAll('.reveal').forEach(el => ro.observe(el));
+
+  // ---- faq ----
+  const QA = [
+    ['Why do I need a helper?', 'Browsers keep every website sealed off from the others. A page on GitHub can open a link but can\'t see what happens inside it, so a small Chrome helper (or a bookmark) puts the model into the site you open.'],
+    ['What does it record?', 'Pointer positions, timings, scrolling, whether a key was a character or a delete, and facts about the element under the pointer such as disabled. Never text, field values, key names or the screen. Nothing leaves the page.'],
+    ['How big is it?', 'The model is 26 KB, 8 KB gzipped, against 142 KB and 32 KB for the model it rebuilds. The whole script with the model is 16 KB gzipped, and one reading takes about a third of a millisecond.'],
+    ['How accurate is it?', 'On real sites it hasn\'t seen, 92% of its alerts are right and it wrongly flags 1.7% of calm time. It catches nearly all frustration and confusion but misses most lost and waiting moments. Real recorded sessions are the next step.'],
+    ['Does it work on phones?', 'Not yet. This version reads a desktop mouse and keyboard only.'],
+    ['Can I put it on my own site?', 'Yes. Add the script and the model to your page and call MouseMood.create. Your page can also tell it facts, like a step being blocked, which makes it far more accurate.'],
+  ];
+  const qs = $('#qs'), pane = $('#pane');
+  QA.forEach(([q, a], i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<button role="tab" id="q${i}" aria-selected="${i === 0}">${q}</button><p class="inline" ${i ? 'hidden' : ''}>${a}</p>`;
+    qs.appendChild(li);
+  });
+  const pick = i => { qs.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-selected', j === i)); qs.querySelectorAll('.inline').forEach((p, j) => p.hidden = j !== i); pane.style.opacity = 0; setTimeout(() => { pane.textContent = QA[i][1]; pane.style.opacity = 1; }, 120); };
+  pane.textContent = QA[0][1];
+  qs.querySelectorAll('button').forEach((b, i) => { b.addEventListener('click', () => pick(i)); b.addEventListener('mouseenter', () => matchMedia('(min-width: 761px)').matches && pick(i)); b.addEventListener('focus', () => pick(i)); });
+})();
+</script>
+</body>
+</html>

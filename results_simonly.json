@@ -1,0 +1,241 @@
+{
+ "model": "/tmp/exp/m_40_7_0.min.json",
+ "overall": {
+  "sessions": 91,
+  "episodes": 182,
+  "alert_precision": 0.7922,
+  "calm_time_flagged": 0.0547,
+  "episodes_caught_10s": 0.5495,
+  "median_latency_s": 2.28
+ },
+ "skipped_sessions": 9,
+ "by_agent": {
+  "careful": {
+   "sessions": 18,
+   "episodes": 36,
+   "alert_precision": 0.5052,
+   "calm_time_flagged": 0.2561,
+   "episodes_caught_10s": 0.5833,
+   "median_latency_s": 1.93
+  },
+  "glider": {
+   "sessions": 18,
+   "episodes": 36,
+   "alert_precision": 0.8784,
+   "calm_time_flagged": 0.0075,
+   "episodes_caught_10s": 0.5,
+   "median_latency_s": 3.55
+  },
+  "jittery": {
+   "sessions": 19,
+   "episodes": 38,
+   "alert_precision": 0.975,
+   "calm_time_flagged": 0.0066,
+   "episodes_caught_10s": 0.5789,
+   "median_latency_s": 2.73
+  },
+  "speedy": {
+   "sessions": 19,
+   "episodes": 38,
+   "alert_precision": 0.963,
+   "calm_time_flagged": 0.0061,
+   "episodes_caught_10s": 0.4737,
+   "median_latency_s": 2.6
+  },
+  "steady": {
+   "sessions": 17,
+   "episodes": 34,
+   "alert_precision": 0.9768,
+   "calm_time_flagged": 0.0012,
+   "episodes_caught_10s": 0.6176,
+   "median_latency_s": 2.54
+  }
+ },
+ "by_site": {
+  "www.saucedemo.com": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.9606,
+   "calm_time_flagged": 0.0066,
+   "episodes_caught_10s": 0.6,
+   "median_latency_s": 2.65
+  },
+  "the-internet.herokuapp.com": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.8953,
+   "calm_time_flagged": 0.0478,
+   "episodes_caught_10s": 0.7,
+   "median_latency_s": 1.69
+  },
+  "demoqa.com": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.7333,
+   "calm_time_flagged": 0.0772,
+   "episodes_caught_10s": 0.5,
+   "median_latency_s": 2.65
+  },
+  "automationexercise.com": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.8445,
+   "calm_time_flagged": 0.0451,
+   "episodes_caught_10s": 0.5,
+   "median_latency_s": 1.56
+  },
+  "practicetestautomation.com": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.7093,
+   "calm_time_flagged": 0.0777,
+   "episodes_caught_10s": 0.5,
+   "median_latency_s": 2.92
+  },
+  "demo.playwright.dev": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.8954,
+   "calm_time_flagged": 0.0315,
+   "episodes_caught_10s": 0.7,
+   "median_latency_s": 3.28
+  },
+  "parabank.parasoft.com": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.6825,
+   "calm_time_flagged": 0.0477,
+   "episodes_caught_10s": 0.4,
+   "median_latency_s": 4.58
+  },
+  "opensource-demo.orangehrmlive.com": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.6594,
+   "calm_time_flagged": 0.0915,
+   "episodes_caught_10s": 0.6,
+   "median_latency_s": 2
+  },
+  "practice.expandtesting.com": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.7828,
+   "calm_time_flagged": 0.0855,
+   "episodes_caught_10s": 0.5,
+   "median_latency_s": 1.54
+  },
+  "demowebshop.tricentis.com": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.7944,
+   "calm_time_flagged": 0.0495,
+   "episodes_caught_10s": 0.6,
+   "median_latency_s": 2.69
+  },
+  "testpages.eviltester.com": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.8714,
+   "calm_time_flagged": 0.0181,
+   "episodes_caught_10s": 0.6,
+   "median_latency_s": 2.13
+  },
+  "automationintesting.online": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.8341,
+   "calm_time_flagged": 0.0338,
+   "episodes_caught_10s": 0.6,
+   "median_latency_s": 2.62
+  },
+  "webdriveruniversity.com": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.7347,
+   "calm_time_flagged": 0.1028,
+   "episodes_caught_10s": 0.6,
+   "median_latency_s": 3.7
+  },
+  "www.selenium.dev": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.7122,
+   "calm_time_flagged": 0.0866,
+   "episodes_caught_10s": 0.5,
+   "median_latency_s": 1.97
+  },
+  "testautomationpractice.blogspot.com": {
+   "sessions": 4,
+   "episodes": 8,
+   "alert_precision": 0.8618,
+   "calm_time_flagged": 0.0161,
+   "episodes_caught_10s": 0.5,
+   "median_latency_s": 6.38
+  },
+  "todomvc.com": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.7401,
+   "calm_time_flagged": 0.0585,
+   "episodes_caught_10s": 0.3,
+   "median_latency_s": 4.06
+  },
+  "bonigarcia.dev": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.8192,
+   "calm_time_flagged": 0.0492,
+   "episodes_caught_10s": 0.5,
+   "median_latency_s": 2.23
+  },
+  "www.globalsqa.com": {
+   "sessions": 2,
+   "episodes": 4,
+   "alert_precision": 1,
+   "calm_time_flagged": 0,
+   "episodes_caught_10s": 0.5,
+   "median_latency_s": 1.54
+  },
+  "qa-practice.razvanvancea.ro": {
+   "sessions": 5,
+   "episodes": 10,
+   "alert_precision": 0.7365,
+   "calm_time_flagged": 0.0513,
+   "episodes_caught_10s": 0.7,
+   "median_latency_s": 1.84
+  }
+ },
+ "recall_by_episode": {
+  "waiting": "0 (0/37)",
+  "frustrated": "0.973 (36/37)",
+  "lost": "0.389 (14/36)",
+  "blocked": "0.417 (15/36)",
+  "confused": "0.972 (35/36)"
+ },
+ "top_mistakes_ticks": [
+  [
+   "calm read as confused",
+   2572
+  ],
+  [
+   "frustrated read as confused",
+   852
+  ],
+  [
+   "calm read as frustrated",
+   339
+  ],
+  [
+   "waiting read as confused",
+   289
+  ],
+  [
+   "lost read as confused",
+   149
+  ],
+  [
+   "frustrated read as waiting",
+   70
+  ]
+ ]
+}

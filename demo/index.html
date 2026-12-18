@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mouse Mood · demo and recorder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f6f5f2; --ink:#1d1d1f; --mute:#6b6b70; --line:#e3e1dc; --card:#fff; --acc:#2f5bea;
+          --neutral:#9aa0a6; --frustrated:#e5484d; --confused:#f5a524; --lost:#8e4ec6; --waiting:#0091ff; --away:#c4c4c4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; gap:16px; padding:14px 24px; background:var(--card); border-bottom:1px solid var(--line); }
+  header b { font-size:17px; }
+  #hint { position:fixed; left:50%; top:70px; transform:translateX(-50%) translateY(-20px); opacity:0; transition:.25s; background:#1d1d1f; color:#fff; padding:10px 16px; border-radius:10px; z-index:50; pointer-events:none; max-width:520px; }
+  #hint.show { opacity:1; transform:translateX(-50%); }
+  .wrap { display:grid; grid-template-columns:220px 1fr; min-height:calc(100vh - 56px); }
+  nav { background:var(--card); border-right:1px solid var(--line); padding:16px 10px; }
+  nav button { display:block; width:100%; text-align:left; padding:9px 12px; margin:2px 0; border:0; background:none; border-radius:8px; font:inherit; color:var(--ink); cursor:pointer; }
+  nav button:hover, nav button[aria-expanded=true] { background:#efeee9; }
+  main { padding:24px 32px 300px; max-width:880px; }
+  section.panel { display:none; } section.panel.on { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin:0 0 16px; }
+  label.f { display:block; margin:10px 0 4px; color:var(--mute); font-size:13px; }
+  input[type=text] { width:100%; max-width:340px; padding:9px 11px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  input[aria-invalid=true] { border-color:var(--frustrated); }
+  .err { color:var(--frustrated); font-size:13px; min-height:18px; }
+  .btn { padding:10px 18px; border-radius:9px; border:1px solid var(--line); background:#fff; font:inherit; cursor:pointer; }
+  .btn.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .btn[aria-disabled=true] { opacity:.45; cursor:not-allowed; }
+  .lift { outline:3px solid var(--confused); outline-offset:4px; border-radius:6px; transition:outline .2s; }
+  details { border-top:1px solid var(--line); padding:10px 0; } summary { cursor:pointer; color:var(--mute); }
+  .toolbar { display:flex; gap:8px; } .toolbar button { width:40px; height:40px; border-radius:9px; border:1px solid var(--line); background:#fff; cursor:pointer; font-size:18px; }
+  .sub { margin:8px 0 0 12px; } .sub button { background:none; border:0; color:var(--acc); cursor:pointer; padding:4px 0; font:inherit; display:block; }
+  .toggle { display:flex; gap:10px; align-items:center; }
+  /* overlay */
+  #ov { position:fixed; right:16px; bottom:16px; width:330px; background:rgba(20,20,22,.94); color:#eee; border-radius:14px; padding:14px 16px; font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; z-index:100; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  #ov h4 { margin:0 0 8px; font:600 12px system-ui; color:#aaa; display:flex; justify-content:space-between; }
+  #mood { font:700 22px system-ui; text-transform:capitalize; }
+  .bar { height:8px; background:#333; border-radius:4px; overflow:hidden; margin:4px 0 8px; } .bar i { display:block; height:100%; width:0; transition:width .08s; }
+  .row { display:grid; grid-template-columns:78px 1fr 40px; gap:6px; align-items:center; margin:2px 0; }
+  .row .bar { margin:0; height:6px; }
+  #reason { color:#ccc; min-height:17px; margin-bottom:8px; font-family:system-ui; }
+  #feats { columns:2; column-gap:12px; color:#9a9a9a; margin-top:8px; max-height:0; overflow:hidden; transition:max-height .2s; }
+  #ov.more #feats { max-height:400px; }
+  #ov button { font:12px system-ui; background:#2d2d30; color:#eee; border:0; border-radius:7px; padding:6px 10px; cursor:pointer; }
+  #rec { border-top:1px solid #333; margin-top:10px; padding-top:10px; font-family:system-ui; }
+  #task { color:#fff; font-weight:600; margin:6px 0; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#e5484d; margin-right:6px; animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.2 } }
+</style>
+</head>
+<body>
+<header><b>Acme Store</b><span style="color:var(--mute)">Checkout · a demo page with planted problems</span></header>
+<div id="hint"></div>
+<div class="wrap">
+  <nav id="side">
+    <button data-p="checkout" aria-expanded="true">Checkout</button>
+    <button data-p="delivery" aria-expanded="false">Delivery</button>
+    <button data-p="profile" aria-expanded="false">Profile</button>
+    <button data-p="orders" aria-expanded="false">Orders</button>
+    <button data-p="account" aria-expanded="false">Account</button>
+    <button data-p="notifications" aria-expanded="false">Notifications</button>
+    <button data-p="privacy" aria-expanded="false">Privacy</button>
+    <button data-p="help" aria-expanded="false">Help</button>
+  </nav>
+  <main>
+    <section class="panel on" id="p-checkout">
+      <h2>Checkout</h2>
+      <div class="card">
+        <label class="f">Full name</label><input type="text" id="name" autocomplete="off">
+        <label class="f">Address</label><input type="text" id="addr" autocomplete="off">
+      </div>
+      <div class="card">
+        <div class="toolbar" id="toolbar" title="">
+          <button data-i="1">◐</button><button data-i="2">⌘</button><button data-i="3">◇</button><button data-i="share">⟟</button><button data-i="5">⊕</button><button data-i="6">≋</button>
+        </div>
+        <div class="err" id="tbmsg"></div>
+      </div>
+      <div class="card">
+        <details id="orderdetails"><summary>Order details</summary>
+          <p>2 × Ceramic mug · €24.00</p>
+          <label class="toggle" id="termsrow"><input type="checkbox" id="terms"> I accept the terms of sale</label>
+        </details>
+        <p><b>Total €24.00</b></p>
+        <button class="btn primary" id="pay" aria-disabled="true">Pay €24.00</button>
+        <div class="err" id="paymsg"></div>
+      </div>
+    </section>
+    <section class="panel" id="p-delivery">
+      <h2>Delivery</h2>
+      <div class="card">
+        <label class="f">Delivery date</label><input type="text" id="date" placeholder="Date" autocomplete="off">
+        <div class="err" id="datemsg"></div>
+        <button class="btn" id="datesave">Set date</button>
+      </div>
+    </section>
+    <section class="panel" id="p-profile">
+      <h2>Profile</h2>
+      <div class="card"><label class="f">Display name</label><input type="text" id="dname" autocomplete="off"><br><br>
+        <button class="btn primary" id="save">Save profile</button> <span id="savemsg" style="color:var(--mute)"></span></div>
+    </section>
+    <section class="panel" id="p-orders"><h2>Orders</h2><div class="card">No past orders.</div></section>
+    <section class="panel" id="p-account"><h2>Account</h2>
+      <div class="card">Email and password are managed by your workplace.
+        <div class="sub"><button data-sub="sec">Security</button><button data-sub="bill">Billing preferences</button><button data-sub="lang">Language</button></div>
+        <div id="sub-sec" hidden><p>Two-step sign-in is on.</p></div>
+        <div id="sub-lang" hidden><p>English (UK)</p></div>
+        <div id="sub-bill" hidden><p class="toggle"><input type="checkbox" id="paperless"> Paperless invoices</p></div>
+      </div></section>
+    <section class="panel" id="p-notifications"><h2>Notifications</h2><div class="card"><p class="toggle"><input type="checkbox"> Order emails</p><p class="toggle"><input type="checkbox"> Offers</p></div></section>
+    <section class="panel" id="p-privacy"><h2>Privacy</h2><div class="card"><p class="toggle"><input type="checkbox"> Personalised offers</p></div></section>
+    <section class="panel" id="p-help"><h2>Help</h2><div class="card">Search our help centre for answers.</div></section>
+    <div class="card" style="color:var(--mute)">Scroll filler so scrolling means something.<br>…<br>…<br>…<br>…<br>…<br>…<br>…<br>…<br>…<br>…<br>…<br>…</div>
+  </main>
+</div>
+
+<div id="ov">
+  <h4><span>MOUSE MOOD · live</span><span><button id="more">signals</button></span></h4>
+  <div id="mood">neutral</div>
+  <div class="bar"><i id="score"></i></div>
+  <div id="reason"></div>
+  <div id="probs"></div>
+  <div id="feats"></div>
+  <div id="rec">
+    <button id="recbtn">● Record a labelled session</button>
+    <div id="recui" hidden>
+      <div><span class="dot"></span>Recording · task <span id="tn"></span>/6</div>
+      <div id="task"></div>
+      <button id="stuck">I'm stuck (F2)</button> <button id="skip">Skip task</button> <button id="stop">Finish &amp; download</button>
+    </div>
+    <div style="color:#888;margin-top:6px">Records positions and timings only. No text. The file stays on your computer.</div>
+  </div>
+</div>
+
+<script src="../dist/model.js"></script>
+<script src="../dist/mouse-mood.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const COLORS = { null:'var(--neutral)', frustrated:'var(--frustrated)', confused:'var(--confused)', lost:'var(--lost)', waiting:'var(--waiting)', away:'var(--away)' };
+
+  // ---------- the page ----------
+  const panels = [...document.querySelectorAll('nav button')];
+  panels.forEach(b => b.addEventListener('click', () => {
+    panels.forEach(x => x.setAttribute('aria-expanded', x === b));
+    document.querySelectorAll('section.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.p));
+  }));
+  document.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[id^=sub-]').forEach(d => d.hidden = d.id !== 'sub-' + b.dataset.sub);
+  }));
+
+  const pay = $('#pay'), terms = $('#terms');
+  terms.addEventListener('change', () => { pay.setAttribute('aria-disabled', !terms.checked); if (terms.checked) { mood.signal('progress'); $('#paymsg').textContent = ''; } });
+  pay.addEventListener('click', () => {
+    if (pay.getAttribute('aria-disabled') === 'true') { mood.signal('blocked'); rec.mark('blocked', 'start'); return; }   // silent on purpose: that's the trap
+    $('#paymsg').textContent = 'Paid. Thank you!'; mood.signal('progress'); rec.mark('blocked', 'end'); rec.done('pay');
+  });
+
+  const date = $('#date');
+  $('#datesave').addEventListener('click', checkDate);
+  date.addEventListener('keydown', e => { if (e.key === 'Enter') checkDate(); });
+  function checkDate() {
+    const ok = /^\d{2}\/\d{2}\/\d{4}$/.test(date.value.trim());
+    date.setAttribute('aria-invalid', !ok);
+    $('#datemsg').textContent = ok ? '' : 'Invalid date';             // unhelpful on purpose
+    if (ok) { mood.signal('progress'); rec.mark('frustrated', 'end'); rec.done('date'); }
+    else { mood.signal('error'); rec.mark('frustrated', 'start'); }
+  }
+
+  $('#save').addEventListener('click', () => {
+    if ($('#save').dataset.busy) return;
+    $('#save').dataset.busy = 1; mood.signal('busy'); rec.mark('waiting', 'start');
+    setTimeout(() => { delete $('#save').dataset.busy; $('#savemsg').textContent = 'Saved'; mood.signal('idle'); mood.signal('progress'); rec.mark('waiting', 'end'); rec.done('save'); }, 7000 + Math.random() * 4000);
+  });
+
+  $('#paperless').addEventListener('change', () => { mood.signal('progress'); rec.mark('lost', 'end'); rec.done('paperless'); });
+
+  $('#toolbar').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.i === 'share') { $('#tbmsg').textContent = 'Share link copied'; mood.signal('progress'); rec.mark('confused', 'end'); rec.done('share'); }
+  });
+
+  // ---------- the model ----------
+  const hint = $('#hint'); let hintT = 0;
+  function react(r) {
+    // the screen brings forward what helps
+    const lockedPay = pay.getAttribute('aria-disabled') === 'true';
+    document.querySelectorAll('.lift').forEach(x => x.classList.remove('lift'));
+    if (!r.alert) { if (performance.now() - hintT > 2500) hint.classList.remove('show'); return; }
+    let msg = '';
+    if (r.mood === 'frustrated' && lockedPay && $('#p-checkout').classList.contains('on')) { msg = 'Pay unlocks once you accept the terms in Order details.'; $('#orderdetails').open = true; $('#termsrow').classList.add('lift'); }
+    else if (r.mood === 'frustrated' && date.getAttribute('aria-invalid') === 'true') msg = 'Dates go in as DD/MM/YYYY, for example 24/12/2026.';
+    else if (r.mood === 'waiting') msg = 'Still saving. This can take a few seconds.';
+    else if (r.mood === 'lost') msg = 'Looking for something? Try the search in Help, or Account → Billing preferences.';
+    else if (r.mood === 'confused') msg = 'Hover the icons to see what they do. ⟟ shares your order.';
+    else if (r.mood === 'frustrated') msg = 'Something not working? Tell us and we will sort it.';
+    if (msg) { hint.textContent = msg; hint.classList.add('show'); hintT = performance.now(); }
+  }
+
+  const probsEl = $('#probs'), featsEl = $('#feats');
+  function draw(r) {
+    const m = r.mood || 'neutral';
+    $('#mood').textContent = m + (r.alert ? ' ●' : '');
+    $('#mood').style.color = COLORS[r.mood] || COLORS.null;
+    $('#score').style.width = (r.score * 100).toFixed(0) + '%';
+    $('#score').style.background = COLORS[r.mood] || COLORS.null;
+    $('#reason').textContent = r.reason ? (r.source === 'rule' ? '⚡ ' : '🌲 ') + r.reason : '';
+    if (r.probs) probsEl.innerHTML = Object.entries(r.probs).map(([k, v]) => `<div class="row"><span>${k}</span><div class="bar"><i style="width:${(v * 100).toFixed(0)}%;background:#bbb"></i></div><span>${(v * 100).toFixed(0)}%</span></div>`).join('');
+    if (r.features && $('#ov').classList.contains('more')) featsEl.innerHTML = MouseMood.FEATURES.map((n, i) => `<div>${n} <b style="color:#ddd">${(+r.features[i]).toFixed(2)}</b></div>`).join('');
+  }
+  $('#more').addEventListener('click', () => $('#ov').classList.toggle('more'));
+
+  const mood = MouseMood.create({ model: window.MOOD_MODEL, onChange: r => { draw(r); react(r); rec.onTick(r); } });
+
+  // ---------- record & label mode ----------
+  // Tasks with planted problems: each problem marks its own start and end, so labels come for free.
+  const TASKS = [
+    { id: 'calm', text: 'Fill in your full name and address in Checkout. Take your time.', check: () => $('#name').value.length > 2 && $('#addr').value.length > 4 },
+    { id: 'date', text: 'Go to Delivery and set the delivery date to Christmas Eve.' },
+    { id: 'share', text: 'In Checkout, use the toolbar to share your order.', confused: true },
+    { id: 'save', text: 'Go to Profile, enter a display name and save it.' },
+    { id: 'paperless', text: 'Turn on paperless invoices. (It is somewhere in the settings.)', lost: true },
+    { id: 'pay', text: 'Back in Checkout, pay for your order.' },
+  ];
+  const rec = {
+    on: false, t0: 0, events: [], segs: [], open: {}, tasks: [], i: 0, stuck: [],
+    start() {
+      Object.assign(this, { on: true, t0: performance.now(), events: [], segs: [], open: {}, tasks: [], i: -1, stuck: [] });
+      $('#recui').hidden = false; $('#recbtn').hidden = true; this.next();
+    },
+    rel() { return performance.now() - this.t0; },
+    next() {
+      const now = this.rel();
+      if (this.i >= 0) this.tasks[this.tasks.length - 1].t1 = now;
+      // close any episode still open at the end of a task
+      for (const k in this.open) this.mark(k, 'end');
+      this.i++;
+      if (this.i >= TASKS.length) return this.finish();
+      const T = TASKS[this.i];
+      this.tasks.push({ id: T.id, t0: now });
+      $('#tn').textContent = this.i + 1; $('#task').textContent = T.text;
+      // searching for a buried setting reads as lost after a fair first look; an icon puzzle as confused after a moment
+      if (T.lost) this.delayed = { cls: 'lost', at: now + 8000, task: T.id };
+      else if (T.confused) this.delayed = { cls: 'confused', at: now + 3000, task: T.id };
+      else this.delayed = null;
+    },
+    mark(cls, what) {
+      if (!this.on) return;
+      const now = this.rel();
+      if (what === 'start' && !(cls in this.open)) this.open[cls] = now;
+      if (what === 'end' && cls in this.open) { if (now - this.open[cls] > 1500) this.segs.push({ cls, t0: this.open[cls], t1: now }); delete this.open[cls]; }
+    },
+    done(id) {
+      if (!this.on) return;
+      const T = TASKS[this.i];
+      if (T && T.id === id) setTimeout(() => this.next(), 1200);
+    },
+    onTick(r) {
+      if (!this.on) return;
+      if (this.delayed && this.rel() >= this.delayed.at && TASKS[this.i].id === this.delayed.task) { this.mark(this.delayed.cls, 'start'); this.delayed = null; }
+      const T = TASKS[this.i]; if (T && T.check && T.check()) { this.tasks[this.tasks.length - 1].checked = true; T.check = null; setTimeout(() => this.next(), 800); }
+    },
+    event(e) { if (this.on) this.events.push({ ...e, t: +(e.t - this.t0).toFixed(1) }); },
+    finish() {
+      for (const k in this.open) this.mark(k, 'end');
+      this.on = false; $('#recui').hidden = true; $('#recbtn').hidden = false;
+      const file = { format: 'mm-recording-1', viewport: [innerWidth, innerHeight], device: 'desktop-mouse',
+        events: this.events, segs: this.segs.sort((a, b) => a.t0 - b.t0), tasks: this.tasks, stuck: this.stuck };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }));
+      a.download = `mood-session-${Date.now()}.json`; a.click();
+    },
+  };
+  mood.onEvent = e => rec.event(e);
+  $('#recbtn').addEventListener('click', () => rec.start());
+  $('#skip').addEventListener('click', () => rec.next());
+  $('#stop').addEventListener('click', () => { rec.i = TASKS.length - 1; rec.next(); });
+  const stuck = () => { if (rec.on) rec.stuck.push(+rec.rel().toFixed(0)); };
+  $('#stuck').addEventListener('click', stuck);
+  addEventListener('keydown', e => { if (e.key === 'F2') { e.preventDefault(); stuck(); } });
+})();
+</script>
+</body>
+</html>

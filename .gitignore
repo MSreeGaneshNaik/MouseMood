@@ -1,0 +1,5 @@
+node_modules/
+data/
+bench/runs/
+.taste-skill/
+*.lock

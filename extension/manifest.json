@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Mouse Mood",
+  "version": "0.1.0",
+  "description": "Reads how you use a page (pointer, clicks, scrolling, typing timing) and shows whether you look frustrated, confused, lost or waiting. Runs on your machine only.",
+  "action": { "default_title": "Turn Mouse Mood on for this tab" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["scripting", "activeTab", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [{
+    "matches": ["https://msreeganeshnaik.github.io/*", "http://localhost/*", "http://127.0.0.1/*", "file:///*"],
+    "js": ["bridge.js"],
+    "run_at": "document_start"
+  }]
+}
